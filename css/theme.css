@@ -1,0 +1,66 @@
+/* Solar System Lab — one shared look for all three pages (simulator, wave map, sand patterns).
+   Plain CSS, no dependencies. Pages keep their own layout rules; this file sets colours, type and controls. */
+:root {
+  --bg:#05070d; --surface:#0a0e17; --glass:rgba(11,15,25,.80); --panel:var(--glass);
+  --line:rgba(150,180,230,.15); --line2:rgba(150,180,230,.30); --grid:#1b2331;
+  --text:#e6ecf7; --text2:#b9c3d6; --dim:#8d9ab0; --muted:#8d9ab0;
+  --acc:#6cb6ff; --acc2:#8f8bff; --sun:#ffd866; --warn:#ffb454; --bad:#ff6b6b; --ok:#7ee2a8;
+  --r:14px; --r2:9px;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  --mono:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--bg); color:var(--text); font-family:var(--sans); }
+a { color:var(--acc); }
+
+/* ---- controls */
+button, select, input { font:inherit; color:var(--text); background:rgba(255,255,255,.05); border:1px solid var(--line2); border-radius:var(--r2); padding:5px 10px;
+  transition:border-color .15s, background .15s, box-shadow .15s, color .15s; }
+button { cursor:pointer; }
+button:hover, select:hover, input:hover { border-color:var(--acc); }
+button:active { transform:translateY(1px); }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible, .chip:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+button.on { background:rgba(108,182,255,.16); border-color:var(--acc); color:#fff; }
+button.primary { background:linear-gradient(135deg,#6cb6ff,#8f8bff); color:#06101f; border-color:transparent; font-weight:600; box-shadow:0 0 22px rgba(108,182,255,.28); }
+button.primary:hover { box-shadow:0 0 28px rgba(108,182,255,.5); }
+button.danger:hover { border-color:var(--bad); color:var(--bad); }
+button:disabled { opacity:.5; cursor:default; }
+select option { background:#0e1420; color:var(--text); }
+input[type=range] { accent-color:var(--acc); padding:0; border:0; background:none; }
+input[type=checkbox] { accent-color:var(--acc); width:15px; height:15px; padding:0; vertical-align:-3px; margin:0 6px 0 0; }
+input[type=color] { padding:0; width:30px; height:26px; }
+input[type=date]::-webkit-calendar-picker-indicator { filter:invert(.8); }
+
+/* ---- page switcher, the same on every page */
+.logo { width:14px; height:14px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#fff3c4,#ffd866 45%,#ff9d3c); box-shadow:0 0 14px rgba(255,200,90,.7); flex:none; }
+.brandname { font-weight:650; letter-spacing:.06em; text-transform:uppercase; font-size:12.5px; color:#fff; white-space:nowrap; }
+.pages { display:flex; gap:4px; }
+.pages a { color:var(--text2); text-decoration:none; padding:5px 13px; border-radius:999px; border:1px solid transparent; white-space:nowrap; transition:all .15s; }
+.pages a:hover { color:#fff; border-color:var(--line2); }
+.pages a.here { color:#fff; background:rgba(108,182,255,.16); border-color:rgba(108,182,255,.55); }
+.pagebar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; padding:10px 16px; background:var(--glass); border:1px solid var(--line); border-radius:var(--r);
+  -webkit-backdrop-filter:blur(16px) saturate(140%); backdrop-filter:blur(16px) saturate(140%); }
+
+/* ---- small shared pieces */
+.mono { font-family:var(--mono); } .warn { color:var(--warn); } .ok { color:var(--ok); } .bad { color:var(--bad); }
+.eyebrow { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); font-weight:600; }
+::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:rgba(150,180,230,.22); border-radius:6px; border:2px solid transparent; background-clip:padding-box; }
+::-webkit-scrollbar-thumb:hover { background:rgba(150,180,230,.4); background-clip:padding-box; }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+
+/* ---- entry screen (js/access.js) */
+html.gated, html.gated body { overflow:hidden; }
+#accessGate { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(3,5,10,.86);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); font-size:14px; line-height:1.5; }
+#accessGate .box { width:min(460px,100%); max-height:100%; overflow:auto; display:flex; flex-direction:column; gap:12px; padding:26px 28px; background:var(--glass); border:1px solid var(--line2);
+  border-radius:20px; box-shadow:0 20px 70px rgba(0,0,0,.6), 0 0 60px rgba(108,182,255,.12); }
+#accessGate .gatehead { display:flex; align-items:center; gap:10px; }
+#accessGate h2 { margin:4px 0 0; font-size:24px; font-weight:650; color:#fff; }
+#accessGate .lead { margin:0; color:var(--text2); }
+#accessGate label { display:flex; flex-direction:column; gap:5px; color:var(--text2); font-size:12.5px; white-space:normal; }
+#accessGate input { width:100%; padding:10px 12px; font-size:15px; border-radius:11px; }
+#accessGate .note { background:rgba(108,182,255,.08); border:1px solid rgba(108,182,255,.35); border-radius:12px; padding:11px 13px; color:var(--text); }
+#accessGate .note b { color:#fff; } #accessGate .what { margin-top:6px; color:var(--dim); font-size:12.5px; }
+#accessGate button { padding:12px 16px; font-size:15px; border-radius:999px; }
+#accessGate .msg { color:var(--warn); min-height:20px; font-size:13px; }

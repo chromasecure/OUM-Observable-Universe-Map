@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sand Pattern Lab — Solar System Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/theme.css">
+<style>
+  html,body { font-size:13.5px; line-height:1.5; }
+  main { max-width:1500px; margin:0 auto; padding:14px 18px 44px; }
+  h1 { font-size:24px; margin:20px 0 4px; font-weight:650; letter-spacing:.01em; color:#fff; }
+  h2 { font-size:16px; margin:26px 0 4px; color:#fff; } h3 { font-size:11px; margin:0 0 8px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); font-weight:600; }
+  .sub { color:var(--text2); margin:0 0 10px; max-width:1100px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:8px; position:relative; }
+  button.on { border-color:var(--sun); color:var(--sun); background:rgba(255,216,102,.1); }
+  .lab { display:grid; grid-template-columns:minmax(320px,720px) minmax(300px,1fr); gap:14px; align-items:start; margin-top:10px; }
+  @media (max-width:980px) { .lab { grid-template-columns:1fr; } }
+  canvas { display:block; width:100%; }
+  #plate { cursor:crosshair; touch-action:none; border-radius:4px; }
+  #status { color:var(--text2); padding:6px 4px 2px; min-height:42px; }
+  #status b { color:var(--text); }
+  .panel { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .grp select { max-width:100%; }
+  .grp { background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:var(--r); padding:12px 14px; }
+  .grp .row { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; margin:5px 0; }
+  .grp label { color:var(--text2); white-space:nowrap; }
+  .grp .hint { color:var(--muted); font-size:12.5px; margin:4px 0 0; }
+  #freq { width:108px; font:600 20px Consolas,monospace; color:#fff; text-align:right; }
+  #note { font:600 15px Consolas,monospace; color:var(--sun); min-width:90px; }
+  #fSlider { width:100%; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line2); border-radius:999px; padding:2px 11px; cursor:pointer; user-select:none; color:var(--text2); background:rgba(255,255,255,.03); }
+  .chip:hover { border-color:var(--acc); color:var(--text); }
+  .chip i { display:inline-block; width:9px; height:9px; border-radius:50%; }
+  #resp { cursor:crosshair; touch-action:none; }
+  #respTip { position:absolute; pointer-events:none; display:none; background:rgba(13,18,28,.96); border:1px solid #3a4760; border-radius:6px; padding:4px 9px; font-size:12.5px; z-index:4; white-space:nowrap; }
+  table { border-collapse:collapse; width:100%; font-size:13px; } th,td { padding:4px 9px; text-align:right; white-space:nowrap; border-bottom:1px solid var(--grid); }
+  th { color:var(--muted); font-weight:500; position:sticky; top:0; background:var(--surface); } td:nth-child(3),th:nth-child(3) { text-align:left; white-space:normal; }
+  td { font-family:Consolas,monospace; } td:nth-child(3) { font-family:inherit; color:var(--text2); }
+  tbody tr { cursor:pointer; } tbody tr:hover td { background:#101624; } tbody tr.hi td { background:#162238; }
+  .bar { display:inline-block; width:90px; height:8px; background:#141b29; border-radius:4px; vertical-align:middle; margin-right:8px; overflow:hidden; }
+  .bar b { display:block; height:100%; background:var(--acc); border-radius:4px 0 0 4px; }
+  .scroll { max-height:430px; overflow:auto; }
+  .notes { color:var(--text2); max-width:1100px; } .notes li { margin:4px 0; } .notes b { color:var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <header class="pagebar">
+    <span class="logo"></span><span class="brandname">Solar System Lab</span>
+    <nav class="pages"><a href="index.html">Simulator</a><a href="waves.html">Wave map</a><a class="here" href="sand.html">Sand patterns</a></nav>
+  </header>
+  <h1>Sand pattern lab</h1>
+  <p class="sub">Sprinkle sand on a thin metal plate and play a steady sound into it. The plate shakes in some places and stays still in others; the sand bounces away from the shaking parts and collects on the still lines. Every frequency gives its own picture (these are called Chladni figures). Here the plate's shaking is worked out from the real equations of a vibrating plate, not from a ready-made picture formula.</p>
+
+  <div class="lab">
+    <div class="card">
+      <canvas id="plate" width="720" height="720"></canvas>
+      <div id="status"></div>
+    </div>
+
+    <div class="panel">
+      <div class="grp">
+        <h3>Sound frequency</h3>
+        <div class="row">
+          <input id="freq" type="number" step="0.1" min="1"> <span>Hz</span> <span id="note"></span>
+          <button id="sound" title="Hear the frequency that is shaking the plate">&#128264; Sound off</button>
+          <label>Volume <input id="vol" type="range" min="0" max="100" value="50" style="width:80px"></label>
+        </div>
+        <input id="fSlider" type="range" min="0" max="1000" value="400">
+        <div class="row">
+          <button id="prevRes" title="Jump to the next lower frequency at which the plate rings">&#9664; Lower resonance</button>
+          <button id="nextRes" title="Jump to the next higher frequency at which the plate rings">Higher resonance &#9654;</button>
+          <button id="sweep" title="Slowly slide the frequency upward and watch the patterns change">&#8599; Sweep upward</button>
+        </div>
+        <p class="hint">A <b>resonance</b> is a frequency at which the plate rings strongly on its own. The clearest patterns appear there.</p>
+      </div>
+
+      <div class="grp">
+        <h3>Plate</h3>
+        <div class="row">
+          <label>Shape <select id="shape"><option value="round" selected>Round</option><option value="square">Square</option></select></label>
+          <label>Material <select id="mat"></select></label>
+        </div>
+        <div class="row">
+          <label><span id="sizeName">Width across</span> <input id="size" type="number" min="5" max="100" step="1" value="24" style="width:64px"> cm</label>
+          <label>Thickness <input id="thick" type="number" min="0.2" max="10" step="0.1" value="1" style="width:60px"> mm</label>
+        </div>
+        <p class="hint">The plate lies loose with free edges. A bigger or thinner plate gives the same pictures at lower frequencies.</p>
+      </div>
+
+      <div class="grp">
+        <h3>Speaker (yellow ring)</h3>
+        <div class="row">
+          <span style="color:var(--text2)">Click or drag on the plate to move it, or:</span>
+          <button id="drvCentre">Centre</button> <button id="drvEdge">Edge</button> <button id="drvCorner">Corner</button>
+        </div>
+        <p class="hint">The speaker can only start patterns that move at the spot where it pushes. From the centre of a round plate you get rings only; from the edge you also get lines through the centre.</p>
+      </div>
+
+      <div class="grp">
+        <h3>Sand</h3>
+        <div class="row">
+          <button id="scatter">Scatter the sand again</button>
+          <label>Grains <select id="grains"><option value="20000">20,000</option><option value="40000" selected>40,000</option><option value="80000">80,000</option></select></label>
+          <label>Speed <input id="speed" type="range" min="10" max="400" value="100" style="width:90px"></label>
+        </div>
+        <div class="row">
+          <label title="How hard the speaker shakes the plate. Stronger = thinner, sharper sand lines. Too strong and the sand never comes to rest.">Strength <input id="strength" type="range" min="0" max="100" value="50" style="width:110px"></label>
+          <label>Level <select id="push">
+            <option value="auto" selected>Auto (always forms a picture)</option>
+            <option value="fixed">Fixed push (like a real plate)</option>
+          </select></label>
+        </div>
+        <div class="row">
+          <label title="How quickly the plate's ringing dies away. Low = sharp resonances and clean pictures.">Damping <input id="damp" type="range" min="0" max="100" value="43" style="width:110px"> <span id="dampLbl"></span></label>
+          <label><input id="heat" type="checkbox"> colour the shaking (blue = strong)</label>
+        </div>
+      </div>
+
+      <div class="grp">
+        <h3>Pictures to try</h3>
+        <div class="chips" id="presets"></div>
+        <p class="hint" id="presetHint">Rays on a round plate always come in pairs, so an 11-point star like the Earth–Jupiter pattern cannot form. The closest pictures are 10, 12 or 22 rays.</p>
+        <h3 style="margin-top:10px">Planet tones <span style="color:var(--muted);font-weight:400">(the tones from the wave map)</span></h3>
+        <div class="chips" id="planets"></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>How strongly the plate answers each frequency</h2>
+  <p class="sub">The curve shows how hard the plate shakes (its acceleration, which is what throws the sand) when the speaker pushes equally hard at every frequency. Each peak is a resonance. The yellow line is the frequency playing now; click or drag on the chart to change it. Marks along the bottom show every resonance: bright ones can be reached from where the speaker stands, dim ones cannot. The height scale is in steps of ten.</p>
+  <div class="card"><canvas id="resp"></canvas><div id="respTip"></div></div>
+
+  <h2>All resonances of this plate</h2>
+  <p class="sub" id="tableNote"></p>
+  <div class="card scroll"><table><thead><tr><th>Frequency</th><th>Note</th><th>Picture</th><th>Reached from the speaker</th></tr></thead><tbody id="resBody"></tbody></table></div>
+
+  <h2>How to read this page</h2>
+  <ul class="notes">
+    <li><b>Why sand makes lines.</b> Where the plate moves, grains get kicked in random directions. Where it stays still, they stop. After a few seconds almost all the sand sits on the still lines.</li>
+    <li><b>Why only some frequencies work on a real plate.</b> Away from a resonance the plate moves far less. Switch Level to "Fixed push" to see this: the sand is lively near the peaks of the chart and slow or still between them.</li>
+    <li><b>Round plate.</b> At a clean resonance the sand lines are always rings and straight lines through the centre. A pattern with <i>m</i> lines through the centre shows 2 × <i>m</i> rays, so the number of rays is always even.</li>
+    <li><b>Between two resonances</b> their pictures blend, and the lines bend into new shapes. Slide the frequency slowly to watch one picture turn into the next.</li>
+    <li><b>What is exact and what is simplified.</b> The plate's natural shapes and frequencies come from thin-plate theory and are checked against published values (<code>node tools/validate_plate.js</code>). The plate is ideal: perfectly even, flat and free at the edges. A real plate held by a screw or a speaker rod will ring a few percent off these numbers. The sand is a simple bounce model: it shows where the sand ends up, not the exact path of each grain.</li>
+  </ul>
+</main>
+<script src="js/access-config.js"></script>
+<script src="js/access.js"></script>
+<script src="js/plate.js"></script>
+<script src="js/sand.js"></script>
+</body>
+</html>

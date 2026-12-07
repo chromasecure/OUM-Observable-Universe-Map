@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Solar System Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/theme.css">
+<style>
+  html,body { height:100%; font-size:13px; line-height:1.5; overflow:hidden; }
+  canvas#view { position:fixed; inset:0; width:100%; height:100%; display:block; cursor:grab; }
+  canvas#view.drag { cursor:grabbing; }
+  .glass { background:var(--glass); border:1px solid var(--line); border-radius:var(--r); -webkit-backdrop-filter:blur(18px) saturate(140%); backdrop-filter:blur(18px) saturate(140%); box-shadow:0 10px 40px rgba(0,0,0,.45); }
+  label { white-space:nowrap; color:var(--text2); }
+  input[type=number] { width:70px; }
+
+  /* top-left: name and page switcher */
+  #brand { position:fixed; left:12px; top:12px; z-index:6; display:flex; align-items:center; gap:10px; padding:7px 10px 7px 14px; border-radius:999px; }
+  #brand button { border-radius:999px; padding:4px 13px; }
+
+  /* bottom: time bar */
+  #dock { position:fixed; left:12px; right:396px; bottom:12px; z-index:6; display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; padding:9px 16px; }
+  body.nopanel #dock { right:12px; }
+  #clock { display:block; text-align:left; background:none; border-color:transparent; padding:3px 30px 3px 10px; margin-left:-10px; border-radius:10px; position:relative; }
+  #clock::after { content:"▾"; position:absolute; right:10px; top:9px; color:var(--dim); font-size:13px; }
+  #clock:hover { border-color:var(--line2); background:rgba(255,255,255,.04); } #clock:hover::after { color:var(--acc); }
+  #date { display:block; font:600 19px/1.15 var(--mono); color:#fff; letter-spacing:.01em; min-width:186px; }
+  #jd { display:block; color:var(--dim); font:11px var(--mono); margin-top:2px; }
+  #jump { position:absolute; left:0; bottom:calc(100% + 10px); display:none; flex-direction:column; gap:8px; padding:12px 14px; z-index:8; }
+  #jump.open { display:flex; }
+  .transport { display:flex; align-items:center; gap:6px; }
+  #btnPlay { min-width:104px; padding:7px 14px; border-radius:999px; font-size:13.5px; }
+  .transport .mini input { width:52px; }
+  .grow { flex:1 1 0; }
+
+  /* right: tools panel, one tab at a time */
+  #side { position:fixed; right:12px; top:12px; bottom:12px; width:372px; z-index:5; display:flex; flex-direction:column; overflow:hidden; }
+  #side.hidden { display:none; }
+  #tabs { display:grid; grid-template-columns:repeat(6,1fr); gap:2px; padding:6px; border-bottom:1px solid var(--line); flex:none; }
+  #tabs button { display:flex; flex-direction:column; align-items:center; gap:3px; padding:7px 0 5px; border:1px solid transparent; background:none; border-radius:10px; color:var(--dim); font-size:10.5px; letter-spacing:.02em; }
+  #tabs button svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  #tabs button:hover { color:var(--text); background:rgba(255,255,255,.04); }
+  #tabs button.on { color:#fff; background:rgba(108,182,255,.14); border-color:rgba(108,182,255,.5); box-shadow:0 0 18px rgba(108,182,255,.16) inset; }
+  #tabs button.on svg { stroke:var(--acc); }
+  #sideBody { flex:1; overflow-y:auto; overflow-x:hidden; padding:14px 14px 18px; }
+  .tab { display:none; flex-direction:column; gap:12px; } .tab.show { display:flex; }
+  .tab > h2 { margin:0; font-size:18px; font-weight:650; color:#fff; letter-spacing:.01em; }
+  .lead { margin:-8px 0 2px; color:var(--text2); }
+  .card { background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:12px; padding:11px 12px 12px; display:flex; flex-direction:column; gap:8px; }
+  .card > h3 { margin:0; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); font-weight:600; }
+  .row { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; }
+  .hint { color:var(--dim); font-size:12px; }
+  .seg { display:inline-flex; border:1px solid var(--line2); border-radius:var(--r2); overflow:hidden; }
+  .seg button { border:0; border-radius:0; background:none; border-right:1px solid var(--line); padding:5px 11px; } .seg button:last-child { border-right:0; }
+  .seg button:hover { background:rgba(108,182,255,.14); }
+  details.more { border-top:1px solid var(--line); padding-top:6px; }
+  details.more > summary { cursor:pointer; color:var(--acc); list-style:none; user-select:none; font-size:12.5px; } details.more > summary::-webkit-details-marker { display:none; }
+  details.more > summary::before { content:"+ "; font-family:var(--mono); } details.more[open] > summary::before { content:"− "; }
+  details.more > div { display:flex; flex-direction:column; gap:8px; padding-top:8px; }
+  .steps { margin:0; padding-left:18px; color:var(--text2); } .steps li { margin:2px 0; }
+
+  table { border-collapse:collapse; width:100%; } td,th { padding:3px 5px; text-align:right; white-space:nowrap; } td:first-child,th:first-child { text-align:left; }
+  th { color:var(--dim); font-weight:500; font-size:11.5px; border-bottom:1px solid var(--line); }
+  tr.sel td { background:rgba(108,182,255,.16); } #bodyTable tr { cursor:pointer; } #bodyTable tr:hover td { background:rgba(255,255,255,.05); }
+  #bodyTable td:first-child { border-radius:6px 0 0 6px; } #bodyTable td:last-child { border-radius:0 6px 6px 0; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; box-shadow:0 0 8px currentColor; }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; } .kv span:nth-child(odd) { color:var(--dim); } .kv span:nth-child(even) { text-align:right; font-family:var(--mono); font-size:12.5px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { border:1px solid var(--line2); border-radius:999px; padding:2px 11px; cursor:pointer; user-select:none; color:var(--text2); transition:all .15s; }
+  .chip:hover { border-color:var(--acc); color:#fff; } .chip.on { background:rgba(108,182,255,.18); border-color:var(--acc); color:#fff; }
+  .item { border:1px solid var(--line); border-radius:10px; padding:8px 10px; display:flex; flex-direction:column; gap:5px; background:rgba(255,255,255,.02); } .item.sel { border-color:var(--acc); }
+  #linkList, #measureList { display:flex; flex-direction:column; gap:6px; }
+  #linkList:empty::before { content:"No patterns yet. Try one of the quick starts above."; color:var(--dim); font-size:12px; }
+  #measureList:empty::before { content:"No measurements yet."; color:var(--dim); font-size:12px; }
+  #encLive:empty::before { content:"Send a planet and the full report appears here."; color:var(--dim); font-size:12px; }
+  #log:empty::before { content:"Nothing has happened yet."; }
+  #devTable:empty { display:none; }
+  #selEdit { display:flex; flex-direction:column; gap:8px; }
+  #selEdit:not([style*="none"]) ~ .selNone { display:none; }
+  #log { max-height:120px; overflow-y:auto; font:11.5px var(--mono); color:var(--dim); }
+  #chart { width:100%; height:130px; background:var(--surface); border:1px solid var(--line); border-radius:8px; display:block; }
+  /* once a planet has been sent, the report and the watch buttons move to the top of the Encounter tab */
+  .tab[data-tab=encounter]:has(#encLive:not(:empty)) > h2 { order:-4; } .tab[data-tab=encounter]:has(#encLive:not(:empty)) > .lead { order:-3; }
+  .tab[data-tab=encounter]:has(#encLive:not(:empty)) > .watch { order:-2; } .tab[data-tab=encounter]:has(#encLive:not(:empty)) > .report { order:-1; }
+  #encLive .kv { grid-template-columns:1fr; gap:0; margin-top:4px; }      /* in the report each number sits under its own label */
+  #encLive .kv span:nth-child(odd) { font-size:11.5px; margin-top:7px; } #encLive .kv span:nth-child(even) { text-align:left; color:#fff; font-size:13px; }
+  #encLive table { margin-top:8px; } #encLive b { color:#fff; }
+  #encLive table td:first-child { white-space:normal; } #encLive { display:flex; flex-direction:column; gap:2px; }
+
+  #status { position:fixed; left:16px; bottom:86px; z-index:4; color:var(--dim); font:11.5px var(--mono); pointer-events:none; text-shadow:0 0 4px #000; white-space:pre; }
+  #galaxy { position:fixed; left:14px; bottom:156px; z-index:4; border:1px solid var(--line); border-radius:12px; background:rgba(5,7,13,.85); display:none; }
+  #toast { position:fixed; left:calc((100vw - 384px) / 2); top:70px; transform:translateX(-50%); background:rgba(20,38,62,.94); border:1px solid var(--acc); border-radius:999px; padding:7px 18px; z-index:30; display:none; max-width:60vw; text-align:center; box-shadow:0 0 30px rgba(108,182,255,.25); }
+  #encBatch { position:fixed; left:12px; bottom:88px; max-width:calc(100vw - 408px); max-height:62vh; overflow:auto; padding:10px 14px; z-index:7; display:none; border-color:rgba(108,182,255,.5); }
+  #encBatch table { white-space:nowrap; } #encBatch th { white-space:normal; vertical-align:bottom; }
+  #help { position:fixed; inset:0; background:rgba(2,4,9,.74); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); z-index:20; display:none; align-items:center; justify-content:center; }
+  #help .box { width:min(840px,94vw); max-height:90vh; overflow-y:auto; padding:22px 28px; font-size:13.5px; }
+  #help h2 { margin:0 0 6px; } #help h3 { margin:16px 0 4px; color:var(--acc); font-size:14px; } #help li { margin:3px 0; } #help code { background:rgba(255,255,255,.08); padding:0 5px; border-radius:4px; font-family:var(--mono); }
+  @media (max-width:900px) { #side { width:min(372px,94vw); } #dock { right:12px; } #brand .brandname { display:none; } }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<header id="brand" class="glass">
+  <span class="logo"></span><span class="brandname">Solar System Lab</span>
+  <nav class="pages"><a class="here" href="index.html">Simulator</a><a href="waves.html" title="Each planet's orbit drawn as a wave">Wave map</a><a href="sand.html" title="Sand patterns on a vibrating plate">Sand patterns</a></nav>
+  <button id="btnHelp" title="How to use the simulator">Guide</button>
+  <button id="btnPanel" title="Show or hide the tools panel">Tools</button>
+</header>
+
+<aside id="side" class="glass">
+  <nav id="tabs">
+    <button data-tab="explore" class="on" title="Look around"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="9.5" ry="4.2" transform="rotate(-20 12 12)"/></svg>Explore</button>
+    <button data-tab="patterns" title="Draw lines between planets"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.9 6.4.6-4.8 4.3 1.4 6.3L12 16.9 6.4 20.1l1.4-6.3L3 9.5l6.4-.6z"/></svg>Patterns</button>
+    <button data-tab="measure" title="Distances and angles"><svg viewBox="0 0 24 24"><path d="M4 17L17 4l3 3L7 20z"/><path d="M8.5 12.5l1.5 1.5M11 10l1.5 1.5M13.5 7.5L15 9"/></svg>Measure</button>
+    <button data-tab="change" title="Change a planet or add one"><svg viewBox="0 0 24 24"><path d="M4 7h4M12 7h8M4 12h10M18 12h2M4 17h3M11 17h9"/><circle cx="10" cy="7" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="17" r="2"/></svg>Change</button>
+    <button data-tab="encounter" title="Send one planet towards another"><svg viewBox="0 0 24 24"><circle cx="7" cy="16.5" r="3.2"/><circle cx="18" cy="6" r="1.9"/><path d="M16.2 7.8L11 13M11 9.8V13h3.2"/></svg>Encounter</button>
+    <button data-tab="accuracy" title="Check against NASA"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.3"/></svg>Accuracy</button>
+  </nav>
+  <div id="sideBody">
+
+    <section class="tab show" data-tab="explore">
+      <h2>Explore</h2>
+      <p class="lead">The real Solar System, from NASA data. Drag to turn, scroll to zoom, click a planet to select it.</p>
+      <div class="card">
+        <h3>View</h3>
+        <div class="row"><label>Centre on <select id="frameOrigin"></select></label></div>
+        <div class="row"><span class="seg"><button id="vTop">Top</button><button id="vTilt">Tilted</button><button id="vSide">Side</button></span></div>
+        <div class="row"><span class="hint">Zoom to</span><span class="seg"><button id="zInner">Inner</button><button id="zOuter">Outer</button><button id="zAll">All</button><button id="zMoon">Earth–Moon</button></span></div>
+        <div class="row"><label><input id="optTrails" type="checkbox" checked>Trails</label><label><input id="optOrbits" type="checkbox" checked>Orbits</label><label><input id="optLabels" type="checkbox" checked>Names</label></div>
+        <details class="more"><summary>More view options</summary><div>
+          <div class="row"><label>Turn the view with <select id="frameCorot"></select></label></div>
+          <div class="row" id="galRow" style="display:none"><label>Galactic speed shown <input id="galScale" type="range" min="0" max="100" value="100" style="width:110px;vertical-align:middle"> <span id="galScaleLbl" class="mono">100% (true)</span></label></div>
+          <div class="row"><label><input id="optGrid" type="checkbox">Distance rings</label><label><input id="optCompass" type="checkbox">Galactic compass</label><label><input id="optGalaxy" type="checkbox">Milky Way map</label></div>
+          <div class="row"><label>Trail length <select id="trailLen"><option value="400">short</option><option value="2000" selected>medium</option><option value="8000">long</option><option value="30000">very long</option></select></label><button id="btnClearTrails">Clear trails</button></div>
+        </div></details>
+      </div>
+      <div class="card">
+        <h3>Planets</h3>
+        <table id="bodyTable"></table>
+      </div>
+      <div class="card">
+        <h3>Selected</h3>
+        <div id="selInfo" class="hint">Nothing selected.</div>
+        <div class="row"><button id="btnCentre">Follow it</button><button id="btnFollowOff">Stop following</button></div>
+        <div class="hint">To change the selected planet, open the <b>Change</b> tab.</div>
+      </div>
+    </section>
+
+    <section class="tab" data-tab="patterns">
+      <h2>Patterns</h2>
+      <p class="lead">A line is drawn between planets every few days. Over the years the lines build a pattern.</p>
+      <div class="card">
+        <h3>Quick start</h3>
+        <div class="row"><button id="preVenus">Earth–Venus rose</button><button id="preGeo">Venus seen from Earth</button><button id="preJS">Jupiter–Saturn</button></div>
+      </div>
+      <div class="card">
+        <h3>Make your own</h3>
+        <ol class="steps"><li>Click the planets to join, in order.</li><li>Choose how often a line is drawn.</li><li>Press Add pattern.</li></ol>
+        <div class="chips" id="linkChips"></div>
+        <div class="row">
+          <label>every <input id="linkEvery" type="number" value="4" min="0.01" step="any" style="width:58px"> days</label>
+          <input id="linkColor" type="color" value="#6cb6ff" title="Line colour">
+          <label><input id="linkClosed" type="checkbox">close the shape</label>
+        </div>
+        <div class="row"><button id="btnAddLink" class="primary">Add pattern</button></div>
+      </div>
+      <div class="card">
+        <h3>Your patterns</h3>
+        <div id="linkList"></div>
+      </div>
+    </section>
+
+    <section class="tab" data-tab="measure">
+      <h2>Measure</h2>
+      <p class="lead">Follow a distance or an angle over time. You get the value now, the smallest and largest with their dates, and a chart.</p>
+      <div class="card">
+        <h3>New measurement</h3>
+        <div class="row">
+          <select id="mKind"><option value="dist">Distance</option><option value="angle">Angle seen from…</option></select>
+          <select id="mA"></select><span>↔</span><select id="mB"></select>
+          <select id="mC" style="display:none"></select>
+        </div>
+        <div class="row"><label>Save a value every <input id="logEvery" type="number" value="1" min="0.001" step="any" style="width:58px"> days</label></div>
+        <div class="row"><button id="btnAddMeasure" class="primary">Add</button></div>
+      </div>
+      <div class="card">
+        <h3>Your measurements</h3>
+        <div id="measureList"></div>
+        <canvas id="chart" width="330" height="130"></canvas>
+        <div class="hint" id="chartLbl">Add a measurement, then click it to chart it over time.</div>
+      </div>
+    </section>
+
+    <section class="tab" data-tab="change">
+      <h2>Change</h2>
+      <p class="lead">Change one thing and press Play. Hollow ghost circles show where everything would have been without your change.</p>
+      <div class="card">
+        <h3>Change the selected planet</h3>
+        <div id="selEdit" style="display:none">
+          <div class="row"><label>Mass × <input id="edMass" type="number" value="2" step="any"></label><button id="btnMass">Apply</button></div>
+          <div class="row"><label>Orbit distance × <input id="edDist" type="number" value="0.8" step="any"></label><button id="btnDist">Apply</button></div>
+          <div class="row"><label>Orbit speed × <input id="edSpeed" type="number" value="1.1" step="any"></label><button id="btnSpeed">Apply</button></div>
+          <div class="hint">Example: distance × 0.8 moves the orbit 20% closer. Moons move with their planet.</div>
+          <details class="more"><summary>More ways to change it</summary><div>
+            <div class="row"><button id="btnHand" title="Switch on, then drag any planet to a new place. It keeps its velocity.">&#9995; Move by hand</button><button id="btnCirc" title="Give it exactly the speed for a circular orbit where it is now">Make orbit circular</button></div>
+            <div class="row"><button id="btnStop" class="danger" title="Take away all its speed around the body it circles, so it falls straight in">Stop it dead</button><button id="btnRemove" class="danger">Remove it</button></div>
+          </div></details>
+        </div>
+        <div class="hint selNone">Click a planet first. Its controls then appear here.</div>
+      </div>
+      <div class="card">
+        <h3>Add a new body</h3>
+        <div class="row">
+          <input id="nbName" type="text" value="Planet X" style="width:96px" title="Name">
+          <label>mass <input id="nbMass" type="number" value="5" step="any" style="width:60px"></label>
+          <select id="nbUnit"><option value="earth">Earths</option><option value="jupiter">Jupiters</option><option value="sun">Suns</option></select>
+        </div>
+        <div class="row"><label>distance from the Sun <input id="nbDist" type="number" value="2.5" step="any" style="width:60px"> AU</label></div>
+        <details class="more"><summary>Direction and speed</summary><div>
+          <div class="row"><label>longitude <input id="nbLon" type="number" value="0" step="any" style="width:56px">°</label><label>tilt <input id="nbInc" type="number" value="0" step="any" style="width:50px">°</label></div>
+          <div class="row"><label>speed <input id="nbSpeed" type="number" value="100" step="any" style="width:60px"> % of circular</label></div>
+          <div class="hint">100% is a circular orbit. 141.4% is escape speed. A negative number goes backwards.</div>
+        </div></details>
+        <div class="row"><button id="btnAddBody" class="primary">Add body</button></div>
+      </div>
+      <div class="card">
+        <h3>Compared with the real Solar System</h3>
+        <div class="row"><label style="white-space:normal"><input id="optGhost" type="checkbox" checked>Show ghosts of the real positions</label></div>
+        <table id="devTable"></table>
+        <div class="row"><button id="btnReset">Back to the real Solar System</button></div>
+      </div>
+      <div class="card">
+        <h3>What has happened</h3>
+        <div id="log"></div>
+      </div>
+    </section>
+
+    <section class="tab" data-tab="encounter">
+      <h2>Encounter</h2>
+      <p class="lead">Send one planet towards another and watch what gravity does. It gets one starting push; after that nothing is scripted.</p>
+      <div class="card" id="scBox">
+        <h3>Ready-made: Jupiter falls past Earth</h3>
+        <div class="row"><label>Closest pass <select id="scDist"></select></label></div>
+        <div class="row"><label>then Jupiter <select id="scFate"><option value="A">falls into the Sun</option><option value="B">just misses the Sun</option></select></label></div>
+        <div class="row"><button id="btnScenario" class="primary">Load and play</button></div>
+        <div class="hint">Jupiter keeps its own speed and is only turned. It then falls for about a year, gaining speed, and passes behind Earth.</div>
+      </div>
+      <div class="card">
+        <h3>Your own encounter</h3>
+        <div class="row"><label>Send <select id="encMover"></select></label><label>towards <select id="encTarget"></select></label></div>
+        <div class="row"><label>Speed <input id="encV" type="number" value="30" min="0.1" step="any" style="width:62px"> km/s</label><label>Closest pass <input id="encB" type="number" value="5" min="0" step="any" style="width:62px"> million km</label></div>
+        <div class="hint" id="encTrip"></div>
+        <details class="more"><summary>Where it starts and which side it passes</summary><div>
+          <div class="row"><label>Start <select id="encStart"><option value="now">from where it is now</option><option value="placed">placed near the target first</option></select></label></div>
+          <div class="row" id="encPlaced" style="display:none">
+            <label><input id="encD" type="number" value="0.5" min="0.001" step="any" style="width:56px"> AU away,</label>
+            <label>on the side <select id="encSide"><option value="out">away from the Sun</option><option value="sun">towards the Sun</option><option value="ahead">in front (ahead on its orbit)</option><option value="behind">behind (following it)</option><option value="above">above the orbit plane</option></select></label>
+          </div>
+          <div class="row"><label>Passing <select id="encPass"><option value="behind">behind it</option><option value="ahead">in front of it</option><option value="sun">on its Sun side</option><option value="out">on its far side</option><option value="above">above it</option></select></label></div>
+          <div class="hint">Speed is the average over the trip. Closest pass 0 means a direct hit. For scale, the Moon is 0.384 million km from Earth.</div>
+        </div></details>
+        <div class="row"><button id="btnEnc" class="primary">Send it and play</button><button id="btnEncCmp" title="Runs the same pass at six speeds, each on its own copy of the Solar System, and puts the results side by side">Compare fast and slow</button></div>
+      </div>
+      <div class="card watch">
+        <h3>Watch</h3>
+        <div class="row"><span class="seg"><button id="encVAll">Whole path</button><button id="encVTarget">Target up close</button><button id="encVSun">Sun up close</button></span></div>
+        <div class="row"><label style="white-space:normal"><input id="encSlow" type="checkbox" checked>Slow the clock near the pass and near the Sun</label></div>
+      </div>
+      <div class="card report">
+        <h3>Report</h3>
+        <div id="encLive"></div>
+      </div>
+    </section>
+
+    <section class="tab" data-tab="accuracy">
+      <h2>Accuracy</h2>
+      <p class="lead">Check the simulation against NASA's own answer, and choose how carefully it calculates.</p>
+      <div class="card">
+        <h3>Check it</h3>
+        <div class="row"><button id="btnSelfTest" class="primary">Run the NASA accuracy test</button></div>
+        <div id="selfTest" class="hint">It simulates 5 years and compares every body with NASA JPL's position.</div>
+      </div>
+      <div class="card">
+        <h3>How it calculates</h3>
+        <div class="row"><label>Time step <select id="precision"><option value="0.01">0.01 d (maximum)</option><option value="0.02">0.02 d (high)</option><option value="0.04" selected>0.04 d (normal)</option><option value="0.1">0.1 d (fast)</option><option value="0.25">0.25 d (fastest)</option></select></label></div>
+        <div class="row"><label><input id="optGR" type="checkbox" checked>Einstein's correction</label><label><input id="optCollide" type="checkbox" checked>Merge on collision</label></div>
+      </div>
+      <div class="card">
+        <h3>Live numbers</h3>
+        <div class="kv" id="diag"></div>
+        <div class="hint">Energy drift should stay tiny (around 1e-9). If it grows, choose a smaller time step.</div>
+      </div>
+    </section>
+
+  </div>
+</aside>
+
+<footer id="dock" class="glass">
+  <button id="clock" title="Click to jump to another date"><span id="date">----</span><span id="jd"></span></button>
+  <div class="transport">
+    <button id="btnRev" title="Run time backwards">◀ Reverse</button>
+    <button id="btnStepB" title="One step back">−</button>
+    <button id="btnPlay" class="primary on" title="Play / pause (Space)">⏸ Pause</button>
+    <button id="btnStepF" title="One step forward">+</button>
+    <label class="mini" title="Size of one step">step <input id="stepDays" type="number" value="1" min="0.001" step="any"> d</label>
+  </div>
+  <span class="grow"></span>
+  <label>Speed
+    <select id="speed">
+      <option value="0.0000115740741">Real time (1 s = 1 s)</option>
+      <option value="0.0416666667">1 hour / s</option>
+      <option value="0.25">6 hours / s</option>
+      <option value="1">1 day / s</option>
+      <option value="5" selected>5 days / s</option>
+      <option value="10">10 days / s</option>
+      <option value="30">30 days / s</option>
+      <option value="100">100 days / s</option>
+      <option value="365.25">1 year / s</option>
+      <option value="1826.25">5 years / s</option>
+      <option value="7305">20 years / s</option>
+    </select>
+  </label>
+  <div id="jump" class="glass">
+    <span class="eyebrow">Jump to a date</span>
+    <div class="row"><input id="dateInput" type="date" title="Pick a date (1750 to 2250)"><button id="btnGo" class="primary">Go</button><button id="btnNow" title="Jump to today">Today</button></div>
+    <span class="hint">Any date from 1750 to 2250. This returns to the real Solar System.</span>
+  </div>
+</footer>
+
+<canvas id="galaxy" width="210" height="210"></canvas>
+<div id="status"></div>
+<div id="toast"></div>
+<div id="encBatch" class="glass"><div class="row" style="justify-content:flex-end"><button id="encBatchClose">Close</button></div><div id="encBatchBody"></div></div>
+
+<div id="help">
+  <div class="box glass">
+    <div class="row" style="justify-content:space-between"><h2>Solar System Lab — guide</h2><button id="helpClose">Close</button></div>
+    <p>A real gravity simulation: every body pulls on every other body (Newton, plus Einstein's correction for the Sun). It starts from NASA JPL's measured positions and velocities, so as long as you change nothing, it <i>is</i> the real Solar System.</p>
+    <h3>The screen</h3>
+    <ul>
+      <li><b>Top left</b>: switch between the Simulator, the Wave map and Sand patterns. <b>Tools</b> shows or hides the panel.</li>
+      <li><b>Bottom bar</b>: the date, Play / Pause, speed, and jumping to a date.</li>
+      <li><b>Right panel</b>: six tabs. Only one is open at a time: Explore, Patterns, Measure, Change, Encounter, Accuracy.</li>
+    </ul>
+    <h3>Moving around</h3>
+    <ul>
+      <li><b>Drag</b> to turn · <b>mouse wheel</b> to zoom · <b>right-drag</b> (or Shift + drag) to slide · <b>click</b> a planet to select it · <b>double-click</b> to follow it · <b>Space</b> to play or pause.</li>
+      <li>All distances are true to scale. Planets are drawn as dots until you zoom in close enough to see their true size.</li>
+    </ul>
+    <h3>Explore</h3>
+    <ul>
+      <li>Choose what the view is centred on, and look from the top, tilted or the side.</li>
+      <li><b>Centre on → Earth</b> shows the sky from our point of view: the planets make loops.</li>
+      <li><b>Centre on → Milky Way</b> shows the Sun racing at about 249 km/s with the planets drawing corkscrews behind it.</li>
+    </ul>
+    <h3>Patterns</h3>
+    <ul>
+      <li>Click the planets to join, set the number of days, press <b>Add pattern</b>. A line is drawn every interval and stays on screen.</li>
+      <li>Try <b>Earth–Venus rose</b> and let it run 8 years: a five-petal flower appears.</li>
+    </ul>
+    <h3>Measure</h3>
+    <ul>
+      <li>Pick two bodies and press <b>Add</b>. You get the live distance, the minimum and maximum with their dates, a chart and a CSV file.</li>
+      <li>"Angle seen from…" gives the angle between two bodies in the sky of a third (0° = lined up, 180° = opposite).</li>
+    </ul>
+    <h3>Change</h3>
+    <ul>
+      <li>Click a planet, then change its mass, distance or speed, move it by hand, or remove it. You can also add a new body.</li>
+      <li>Hollow <b>ghosts</b> show where everything would have been without your change. <b>Back to the real Solar System</b> undoes everything.</li>
+    </ul>
+    <h3>Encounter</h3>
+    <ul>
+      <li>Choose which planet to send, towards which, how fast and how close. Press <b>Send it and play</b>.</li>
+      <li>The report shows the closest pass, the pull, the push given, and what happened to the orbit, the year, the sunlight and the Moon.</li>
+      <li><b>Compare fast and slow</b> runs the same pass at six speeds side by side.</li>
+    </ul>
+    <h3>Accuracy</h3>
+    <ul>
+      <li><b>Run the NASA accuracy test</b> simulates 5 years and compares every body with NASA's own answer.</li>
+    </ul>
+    <h3>What it does not model</h3>
+    <p>Bodies are points with mass: no tides, no spinning or flattened planets, no asteroids, no solar wind, no atmospheres. Jupiter to Pluto include the mass of their moons. Temperature is a simple sunlight balance without greenhouse effect. Full details are in <code>GUIDE.md</code>.</p>
+  </div>
+</div>
+
+<script src="js/access-config.js"></script>
+<script src="js/access.js"></script>
+<script src="js/data.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/encounter.js"></script>
+<script src="js/scenarios.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

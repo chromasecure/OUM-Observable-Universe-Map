@@ -1,0 +1,53 @@
+Solar System Lab
+Copyright (c) 2026 ChromaSecure. All rights reserved.
+
+This is NOT open-source software. The source code is published so that people can
+see how it works and run it. Publishing it does not give anyone ownership of it or
+a general right to reuse it.
+
+1. What you may do
+
+   a. View and read the source code.
+   b. Download it and run an unchanged copy on your own device for your own
+      personal, educational, non-commercial use.
+   c. Link to the official repository.
+
+2. What you may not do without prior written permission from the copyright holder
+
+   a. Copy all or part of the code, design, text or images into another project,
+      product or website.
+   b. Modify it, or create works derived from it.
+   c. Redistribute it, republish it, mirror it, or host your own copy for others,
+      whether changed or unchanged, free or paid.
+   d. Sell it, license it to others, or use it for any commercial purpose.
+   e. Remove, disable, hide or bypass the entry screen, or change where it sends
+      its information.
+   f. Remove or change this notice, the copyright notice, or the name
+      "Solar System Lab".
+   g. Present it, or any part of it, as your own work.
+
+3. Platform terms
+
+   Nothing in this notice limits the rights that a hosting platform's own terms
+   of service grant to its users for content published on that platform (for
+   example, viewing and forking a public repository within the platform). Those
+   rights do not extend to anything listed in section 2.
+
+4. Third-party data
+
+   The file js/data.js contains position, velocity and mass data from NASA JPL
+   (Horizons, DE441 / DE440). That data belongs to its source and is not claimed
+   by the copyright holder. Sections 1 to 3 apply to everything else.
+
+5. No warranty
+
+   The software is provided "as is", without warranty of any kind, express or
+   implied. It is a simulation for learning and exploration. Do not rely on it
+   for navigation, safety, engineering or any decision with real consequences.
+   The copyright holder is not liable for any claim, damage or loss arising from
+   its use.
+
+6. Permission requests
+
+   To ask for permission for anything in section 2, open an issue in the
+   official repository.
