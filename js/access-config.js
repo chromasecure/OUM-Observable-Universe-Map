@@ -6,6 +6,6 @@ var ACCESS_CONFIG = {
   fields: {                // the name each piece of information is sent under (Google Forms use names like "entry.123456")
     name: 'name', place: 'place', lat: 'lat', lon: 'lon', when: 'when', page: 'page'
   },
-  roundKm: 10,             // the position is rounded to about this many km before it is sent (0 = exact position)
+  roundKm: 0,              // 0 = the exact position is sent; a number rounds it to about that many km first
   owner: 'ChromaSecure'
 };

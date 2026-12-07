@@ -331,6 +331,14 @@ These numbers belong to that plate only. Change the plate and the frequencies ch
 - The plate is ideal: perfectly even, flat, and free at the edges. A real plate held by a screw or a speaker rod rings a few percent off.
 - The sand is a simple bounce model. It shows where the sand ends up, not the true path of each grain.
 
+## Entry screen (name and location)
+
+When the owner has switched it on, the lab asks once per browser for your name, your city and country, and your location. Location must be switched on; if it is refused, the lab does not open.
+
+- **Why:** only so the owner can know where Solar System Lab is being used. It is not used for anything else.
+- **What is sent, once:** your name, the place you typed, your exact position, the date and time, and which page you opened. Your position is not followed afterwards.
+- **Settings** are in `js/access-config.js`. While the address there is empty, the entry screen is off and nothing is asked or sent.
+
 ## Notes
 
 - **Go**, **Today** and **Back to the real Solar System** return to the real Solar System. They clear trails, pattern lines and measurement logs. Export CSV first if you need the data.

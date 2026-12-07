@@ -77,11 +77,11 @@ The owner can switch on an entry screen. When it is on, the lab asks once per br
 
 - your name,
 - your city and country,
-- your location, which must be switched on.
+- your location, which must be switched on (your exact position is read once).
 
 **Why location is required:** only so the owner can know where Solar System Lab is being used. It is not used for anything else.
 
-**What is sent, once:** your name, the place you typed, your position rounded to about 10 km, the date and time, and which page you opened. Your position is not followed afterwards, and nothing else on your device is read.
+**What is sent, once:** your name, the place you typed, your exact position, the date and time, and which page you opened. Your position is not followed afterwards, and nothing else on your device is read.
 
 If you refuse location, the lab does not open. The settings are in `js/access-config.js`; while the address there is empty, the entry screen is off and nothing is asked or sent.
 

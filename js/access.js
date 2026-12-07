@@ -35,7 +35,7 @@
   var note = el('div', 'note');
   note.appendChild(el('b', null, 'Location is required.'));
   note.appendChild(document.createTextNode(' It is used only so ' + owner + ' can know where Solar System Lab is being used. It is not used for anything else.'));
-  var what = el('div', 'what', 'Sent once: your name, the place you typed, your position' + (km ? ' rounded to about ' + km + ' km' : '') + ', and the date. Your position is not followed afterwards.');
+  var what = el('div', 'what', 'Sent once: your name, the place you typed, ' + (km ? 'your position rounded to about ' + km + ' km' : 'your exact position') + ', and the date. Your position is not followed afterwards.');
   note.appendChild(what);
   box.appendChild(note);
   var go = el('button', 'primary', 'Turn on location and enter'); go.type = 'submit';
