@@ -48,7 +48,7 @@ You can repeat this check yourself — see Test 1.
 
 | Where | What it is for |
 |---|---|
-| Top left | switch between the **Simulator**, the **Universe** map, the **Wave map** and **Sand patterns**; **Guide** opens the help; **Tools** shows or hides the panel |
+| Top left | switch between the **Simulator**, the **Universe** map, **Planet waves** (highlighted in gold) and **Sand patterns**; **Guide** opens the help; **Tools** shows or hides the panel |
 | Bottom bar | the date, **Play / Pause**, **Reverse**, single steps, and **Speed**. Click the date to jump to another date |
 | Right panel | six tabs, one open at a time: **Explore**, **Patterns**, **Measure**, **Change**, **Encounter**, **Accuracy** |
 
@@ -240,9 +240,11 @@ Limits:
 - Close encounters shorten the time step automatically.
 - Two runs with the same start and the same changes give the same answer.
 
-## Wave map (separate page)
+## Planet waves and frequencies (separate page)
 
-Open `waves.html`, or press **Wave map** at the top left of any page.
+This page is the project's own idea, designed by ChromaSecure: the planets shown as waves, each with a frequency you can hear. The top of the page has one card per planet with its frequency (orbits per Earth year) and wavelength (how far the Sun travels in one orbit). Click a card to hear that planet.
+
+Open `waves.html`, or press **Planet waves** at the top left of any page.
 
 It turns every orbit into a wave around the Sun's path, like a textbook wave diagram:
 
@@ -300,7 +302,7 @@ Sand lies on a thin plate. A speaker shakes the plate with one steady tone. The 
 | **Sweep upward** | slides the frequency slowly up (one octave every 20 seconds) |
 | **Sound on** | you hear the tone that is shaking the plate |
 | Click or drag on the plate | moves the speaker (yellow ring) |
-| **Pictures to try** | ready-made pictures; **Planet tones** plays the planet tones from the wave map |
+| **Pictures to try** | ready-made pictures; **Planet tones** plays the planet tones from the Planet waves page |
 | Click the chart or a table row | plays that frequency |
 
 Settings:
@@ -453,7 +455,7 @@ When the owner has switched it on, the lab asks once per browser for your name, 
 | `js/cosmo.js` | sky directions, the Milky Way frame, universe distances, the Sun's planets |
 | `js/uni-stars.js`, `js/uni-deep.js`, `js/uni-galaxies.js`, `js/uni-planets.js` | the catalogues, built by `node tools/build_universe.js <folder>` |
 | `tools/validate_universe.js` | accuracy check for the Universe map: `node tools/validate_universe.js` |
-| `waves.html`, `js/waves.js` | the wave map page |
+| `waves.html`, `js/waves.js` | the Planet waves page |
 | `sand.html`, `js/sand.js` | the sand pattern lab |
 | `js/plate.js` | plate vibration engine |
 | `tools/validate_plate.js` | accuracy check for the plate engine: `node tools/validate_plate.js` |

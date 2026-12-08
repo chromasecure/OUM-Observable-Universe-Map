@@ -50,49 +50,62 @@
   }
 
   // ------------------------------------------------------------------ galaxies
+  /** A soft glow round everything already painted, as a long-exposure photograph has. */
+  function bloom(p, amount) {
+    var n = p.c.width, t = mk(n), m = n * 0.03; t.getContext('2d').drawImage(p.c, 0, 0);
+    p.x.globalAlpha = amount; p.x.drawImage(t, -m, -m, n + 2 * m, n + 2 * m); p.x.drawImage(t, -2.4 * m, -2.4 * m, n + 4.8 * m, n + 4.8 * m); p.x.globalAlpha = 1;
+  }
+  function bell(R) { return (R() + R() + R() - 1.5) / 1.5; }      // roughly bell-shaped scatter, −1 … 1
   function spiral(o) {
-    var p = painter(o.n || 128), R = rng(o.seed), tp = Math.tan(o.pitch * D2R), arms = o.arms || 2, i, a, th, r, t, ang, s, j;
-    p.glow([[0, '255,236,205', 0.5], [0.45, '240,228,215', 0.17], [1, '190,205,255', 0]], 0, 0, 1.05, 1, 1, 0, 1);
-    var r0 = Math.max(0.09, o.bar * 0.34), thMax = Math.log(0.97 / r0) / tp, steps = Math.round(170 + 260 * Math.min(1, thMax / 7)), rot = R() * TAU;
+    var p = painter(o.n || 192), R = rng(o.seed), tp = Math.tan(o.pitch * D2R), arms = o.arms || 2, i, a, th, r, t, ang, s, j, clump, ca, sa, rd;
+    // the old yellow stars of the whole disc, fading to a faint blue edge
+    p.glow([[0, '255,232,196', 0.55], [0.35, '250,226,200', 0.2], [0.75, '205,214,245', 0.07], [1, '180,200,255', 0]], 0, 0, 1.08, 1, 1, 0, 1);
+    var r0 = Math.max(0.09, o.bar * 0.34), thMax = Math.log(0.97 / r0) / tp, steps = Math.round(260 + 420 * Math.min(1, thMax / 7)), rot = R() * TAU;
     for (a = 0; a < arms; a++) {
+      clump = 1;
       for (i = 0; i < steps; i++) {
-        t = i / steps; th = t * thMax; r = r0 * Math.exp(th * tp); ang = rot + a * TAU / arms + th; s = r * (0.045 + 0.14 * o.floc) + 0.012;
-        for (j = 0; j < 3; j++) p.dot(j ? '185,203,255' : '225,232,255', r * Math.cos(ang) + s * (R() - 0.5) * 2, r * Math.sin(ang) + s * (R() - 0.5) * 2, 0.03 + 0.05 * R(), (o.strong ? 0.17 : 0.11) * (1 - 0.55 * t));
-        if (R() < 0.07) p.dot('255,110,150', r * Math.cos(ang) + s * (R() - 0.5), r * Math.sin(ang) + s * (R() - 0.5), 0.018 + 0.014 * R(), 0.7);
-        if (R() < 0.10) p.dot('215,228,255', r * Math.cos(ang) + s * (R() - 0.5) * 2, r * Math.sin(ang) + s * (R() - 0.5) * 2, 0.014, 0.75);
-        if (o.dust && i % 2 === 0) p.erase((r - 0.035) * Math.cos(ang - 0.05), (r - 0.035) * Math.sin(ang - 0.05), 0.035, 0.16);
+        t = i / steps; th = t * thMax; r = r0 * Math.exp(th * tp); ang = rot + a * TAU / arms + th; s = r * (0.04 + 0.13 * o.floc) + 0.01; ca = Math.cos(ang); sa = Math.sin(ang);
+        if (i % 9 === 0) clump = 0.5 + 0.95 * R();                   // some stretches of an arm are brighter than others
+        for (j = 0; j < 4; j++) p.dot(j ? '168,194,255' : '222,232,255', r * ca + s * bell(R), r * sa + s * bell(R), 0.02 + 0.05 * R(), (o.strong ? 0.125 : 0.1) * clump * (1 - 0.5 * t));
+        if (R() < 0.09) p.dot('255,96,140', r * ca + s * bell(R) * 0.7, r * sa + s * bell(R) * 0.7, 0.011 + 0.014 * R(), 0.8);     // glowing gas where stars are being born
+        if (R() < 0.17) p.dot('205,225,255', r * ca + s * bell(R), r * sa + s * bell(R), 0.008 + 0.008 * R(), 0.9);               // young blue star clusters
+        if (i % 2 === 0 && t > 0.04) { rd = r - 0.028 - 0.022 * r; p.erase(rd * Math.cos(ang - 0.06), rd * Math.sin(ang - 0.06), 0.02 + 0.026 * r, o.dust ? 0.2 : 0.11); }   // dust on the inner edge of the arm
       }
     }
-    if (o.floc > 0.3) for (i = 0; i < 26 * o.floc; i++) {            // broken arm pieces of a "woolly" spiral
+    if (o.floc > 0.3) for (i = 0; i < 30 * o.floc; i++) {            // broken arm pieces of a "woolly" spiral
       r = 0.2 + 0.75 * R(); ang = R() * TAU;
-      for (j = 0; j < 14; j++) { th = j * 0.035; p.dot('190,206,255', r * Math.exp(th * tp) * Math.cos(ang + th) + 0.03 * (R() - 0.5), r * Math.exp(th * tp) * Math.sin(ang + th) + 0.03 * (R() - 0.5), 0.03 + 0.03 * R(), 0.09); }
-      if (R() < 0.5) p.dot('255,110,150', r * Math.cos(ang), r * Math.sin(ang), 0.02, 0.6);
+      for (j = 0; j < 14; j++) { th = j * 0.035; p.dot('180,202,255', r * Math.exp(th * tp) * Math.cos(ang + th) + 0.03 * bell(R), r * Math.exp(th * tp) * Math.sin(ang + th) + 0.03 * bell(R), 0.025 + 0.03 * R(), 0.09); }
+      if (R() < 0.5) p.dot('255,100,145', r * Math.cos(ang), r * Math.sin(ang), 0.016, 0.7);
     }
-    if (o.bar > 0) p.glow([[0, '255,242,210', 0.85 * o.bar], [1, '255,228,185', 0]], 0, 0, r0 * 1.25, 1, 0.3, rot, 1);
-    p.glow([[0, '255,252,240', 1], [0.22, '255,240,208', 0.75], [1, '255,226,180', 0]], 0, 0, 0.1 + 0.42 * o.bulge, 1, 1, 0, 1);
+    if (o.bar > 0) p.glow([[0, '255,240,205', 0.85 * o.bar], [0.6, '255,222,175', 0.3 * o.bar], [1, '255,215,165', 0]], 0, 0, r0 * 1.3, 1, 0.3, rot, 1);
+    p.glow([[0, '255,252,238', 1], [0.18, '255,236,198', 0.8], [0.55, '255,214,160', 0.24], [1, '255,205,150', 0]], 0, 0, 0.1 + 0.42 * o.bulge, 1, 1, 0, 1);
+    bloom(p, 0.26);
     return p.c;
   }
   function elliptical(o) {
-    var p = painter(o.n || 96);
-    p.glow([[0, '255,250,236', 1], [0.08, '255,240,212', 0.85], [0.25, '255,228,190', 0.4], [0.6, '250,220,185', 0.1], [1, '240,215,190', 0]], 0, 0, 1.25, 1, 1, 0, 1);
+    var p = painter(o.n || 128), R = rng(87), i, a, r;
+    p.glow([[0, '255,250,236', 1], [0.06, '255,240,210', 0.9], [0.18, '255,226,186', 0.5], [0.45, '250,212,170', 0.16], [0.8, '240,205,170', 0.04], [1, '235,200,170', 0]], 0, 0, 1.28, 1, 1, 0, 1);
+    for (i = 0; i < 30; i++) { a = R() * TAU; r = 0.25 + 0.85 * R(); p.dot('255,238,205', r * Math.cos(a), r * Math.sin(a), 0.011, 0.3); }      // its swarm of globular clusters
     return p.c;
   }
   function lenticular(o) {
-    var p = painter(o.n || 96);
-    p.glow([[0, '255,240,215', 0.42], [0.55, '245,228,200', 0.16], [1, '230,220,210', 0]], 0, 0, 1.1, 1, 1, 0, 1);
-    p.glow([[0, '255,250,236', 1], [0.2, '255,240,210', 0.7], [1, '255,226,185', 0]], 0, 0, 0.5, 1, 1, 0, 1);
+    var p = painter(o.n || 128);
+    p.glow([[0, '255,238,210', 0.45], [0.5, '246,226,196', 0.17], [0.85, '225,218,215', 0.04], [1, '220,215,215', 0]], 0, 0, 1.12, 1, 1, 0, 1);
+    p.glow([[0, '255,250,236', 1], [0.16, '255,238,205', 0.75], [0.6, '255,220,175', 0.18], [1, '255,214,165', 0]], 0, 0, 0.52, 1, 1, 0, 1);
     return p.c;
   }
   function irregular(o) {
-    var p = painter(o.n || 128), R = rng(o.seed), i, x, y, a, r;
-    p.glow([[0, '215,225,255', 0.3], [1, '200,210,255', 0]], 0.05, 0, 1.0, 1, 0.8, R() * 3, 1);
-    if (o.bar) p.glow([[0, '255,240,215', 0.75], [1, '255,225,190', 0]], -0.05, 0.02, 0.55, 1, 0.28, 0.25, 1);
-    for (i = 0; i < 34; i++) {
+    var p = painter(o.n || 160), R = rng(o.seed), i, x, y, a, r;
+    p.glow([[0, '215,225,255', 0.32], [0.6, '205,215,255', 0.1], [1, '200,210,255', 0]], 0.05, 0, 1.0, 1, 0.8, R() * 3, 1);
+    if (o.bar) p.glow([[0, '255,240,215', 0.8], [0.6, '255,228,195', 0.3], [1, '255,222,185', 0]], -0.05, 0.02, 0.58, 1, 0.28, 0.25, 1);
+    for (i = 0; i < 60; i++) {
       a = R() * TAU; r = 0.85 * Math.sqrt(R()); x = r * Math.cos(a); y = r * Math.sin(a) * 0.8;
-      p.dot('195,210,255', x, y, 0.09 + 0.16 * R(), 0.16); if (R() < 0.35) p.dot('255,115,150', x + 0.05 * (R() - 0.5), y + 0.05 * (R() - 0.5), 0.03, 0.65);
+      p.dot('190,208,255', x, y, 0.06 + 0.13 * R(), 0.13); if (R() < 0.3) p.dot('255,105,145', x + 0.05 * (R() - 0.5), y + 0.05 * (R() - 0.5), 0.022, 0.75);
+      if (R() < 0.5) p.dot('210,228,255', x + 0.08 * bell(R), y + 0.08 * bell(R), 0.012, 0.9);
     }
-    if (o.knot) { p.dot('255,120,155', o.knot[0], o.knot[1], 0.11, 0.9); p.dot('255,220,230', o.knot[0], o.knot[1], 0.04, 1); }
-    sprinkle(p, R, 60, 0.9, 0.35);
+    if (o.knot) { p.dot('255,110,150', o.knot[0], o.knot[1], 0.12, 0.9); p.dot('255,215,228', o.knot[0], o.knot[1], 0.04, 1); }
+    sprinkle(p, R, 80, 0.9, 0.3);
+    bloom(p, 0.22);
     return p.c;
   }
   function dwarf(o) {
@@ -335,11 +348,11 @@
     'Melotte 22': ['pleiades', 0], 'Barnard 33': ['horsehead', 0], 'NGC 3372': ['carina', 0], 'NGC 2070': ['tarantula', 0], 'NGC 5139': ['gc-rich', 0], 'NGC 104': ['gc-rich', 0], 'NGC 6205': ['gc-rich', 0]
   };
   var BUILD = {
-    m31: function () { return spiral({ pitch: 8, bar: 0, bulge: 0.62, floc: 0.2, dust: 1, seed: 31, n: 256 }); },
-    m33: function () { return spiral({ pitch: 25, bar: 0, bulge: 0.08, floc: 0.9, seed: 33, n: 256 }); },
-    m51: function () { return spiral({ pitch: 19, bar: 0, bulge: 0.25, floc: 0.04, strong: 1, dust: 1, seed: 51, n: 256 }); },
-    m101: function () { return spiral({ pitch: 24, bar: 0, bulge: 0.1, floc: 0.5, arms: 3, seed: 101, n: 256 }); },
-    m81: function () { return spiral({ pitch: 12, bar: 0, bulge: 0.48, floc: 0.08, strong: 1, seed: 81, n: 256 }); },
+    m31: function () { return spiral({ pitch: 8, bar: 0, bulge: 0.62, floc: 0.2, dust: 1, seed: 31, n: 320 }); },
+    m33: function () { return spiral({ pitch: 25, bar: 0, bulge: 0.08, floc: 0.9, seed: 33, n: 320 }); },
+    m51: function () { return spiral({ pitch: 19, bar: 0, bulge: 0.25, floc: 0.04, strong: 1, dust: 1, seed: 51, n: 320 }); },
+    m101: function () { return spiral({ pitch: 24, bar: 0, bulge: 0.1, floc: 0.5, arms: 3, seed: 101, n: 320 }); },
+    m81: function () { return spiral({ pitch: 12, bar: 0, bulge: 0.48, floc: 0.08, strong: 1, seed: 81, n: 320 }); },
     milkyway: function () { return spiral({ pitch: 12.5, bar: 1, bulge: 0.3, floc: 0.15, arms: 4, seed: 7, n: 256 }); },
     sombrero: sombrero, cigar: cigar, cena: centaurusA, m87: m87,
     lmc: function () { return irregular({ bar: 1, knot: [0.42, -0.3], seed: 56, n: 256 }); },

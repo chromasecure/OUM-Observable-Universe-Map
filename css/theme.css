@@ -38,6 +38,11 @@ input[type=date]::-webkit-calendar-picker-indicator { filter:invert(.8); }
 .pages a { color:var(--text2); text-decoration:none; padding:5px 13px; border-radius:999px; border:1px solid transparent; white-space:nowrap; transition:all .15s; }
 .pages a:hover { color:#fff; border-color:var(--line2); }
 .pages a.here { color:#fff; background:rgba(108,182,255,.16); border-color:rgba(108,182,255,.55); }
+/* the project's own idea, the planet waves, stands out in the menu */
+.pages a.feature { color:#fff; border-color:rgba(255,216,102,.55); background:linear-gradient(135deg,rgba(255,216,102,.14),rgba(143,139,255,.14)); box-shadow:0 0 16px rgba(255,216,102,.16); }
+.pages a.feature::before { content:"\223F"; margin-right:6px; color:var(--sun); font-weight:700; }
+.pages a.feature:hover { border-color:var(--sun); box-shadow:0 0 22px rgba(255,216,102,.3); }
+.pages a.feature.here { border-color:var(--sun); background:linear-gradient(135deg,rgba(255,216,102,.26),rgba(143,139,255,.22)); }
 .pagebar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; padding:10px 16px; background:var(--glass); border:1px solid var(--line); border-radius:var(--r);
   -webkit-backdrop-filter:blur(16px) saturate(140%); backdrop-filter:blur(16px) saturate(140%); }
 

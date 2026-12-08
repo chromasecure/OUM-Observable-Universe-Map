@@ -1,6 +1,8 @@
-# Solar System Lab
+# OUM — Observable Universe Map
 
-**The real Solar System and a map of the whole universe, in your browser.**
+**A map of the whole observable universe, the real Solar System, and the planets as waves — in your browser.**
+
+OUM has three parts: the **Universe map**, the **Solar System Lab** simulator, and **Planet waves**, this project's own way of seeing and hearing the planets.
 
 Fly from the planets to the edge of the observable universe through 119,625 real stars, 6,476 planets of other stars and 48,083 galaxies, each in its measured place. Then open the simulator: it starts from NASA's measured positions, so as long as you change nothing it *is* the real Solar System, and you can change it to see what physics does.
 
@@ -11,7 +13,36 @@ No install, no build step, no server. Open one file and it runs.
 | | |
 |---|---|
 | ![The Milky Way with the Sun marked](screenshots/universe-milky-way.jpg) | ![The cosmic web of galaxies](screenshots/universe-cosmic-web.jpg) |
-| ![The Whirlpool Galaxy](screenshots/universe-whirlpool.jpg) | ![The Solar System simulator](screenshots/simulator.jpg) |
+| ![The Andromeda Galaxy](screenshots/universe-andromeda.jpg) | ![Orion and the winter stars](screenshots/universe-orion.jpg) |
+| ![Planet waves](screenshots/wave-map.jpg) | ![The Solar System simulator](screenshots/simulator.jpg) |
+
+## Planet waves and frequencies — this project's own idea
+
+![Planet waves: every planet's frequency and wavelength](screenshots/waves-hero.jpg)
+
+The Sun is not standing still. It travels through the Milky Way at 249 km/s while the planets circle it. Seen from the side, **every orbit is therefore a wave** around the Sun's path.
+
+The **Planet waves** page, designed by ChromaSecure for this project, shows the Solar System that way. Each planet's wave has:
+
+- an **amplitude**: how far the planet swings from the Sun,
+- a **wavelength**: how far the Sun travels through the galaxy during one orbit,
+- a **frequency**: how many orbits it completes in one Earth year,
+- and a **sound**: each frequency is sped up until you can hear it, alone or all together as music.
+
+| Planet | Frequency (orbits per Earth year) | Wavelength (one wave) | Amplitude |
+|---|---|---|---|
+| Mercury | 4.15 | 12.6 AU | 0.39 AU |
+| Venus | 1.63 | 32.3 AU | 0.72 AU |
+| Earth | 1.00 | 52.5 AU | 1.00 AU |
+| Mars | 0.532 | 98.7 AU | 1.52 AU |
+| Jupiter | 0.0843 | 623 AU | 5.20 AU |
+| Saturn | 0.0339 | 1,546 AU | 9.54 AU |
+| Uranus | 0.0119 | 4,411 AU | 19.2 AU |
+| Neptune | 0.00607 | 8,650 AU | 30.1 AU |
+
+The waves are not drawn from a formula. They come out of the same gravity simulation as the simulator, so they carry the real small wobbles of each orbit. The page draws them on the Sun's curved path round the galaxy and on a straight line, compares neighbouring planets' frequencies, and plays them.
+
+![The planet waves drawn round the Sun's path through the Milky Way](screenshots/wave-map.jpg)
 
 ## What is in it
 
@@ -19,7 +50,7 @@ No install, no build step, no server. Open one file and it runs.
 |---|---|
 | **Simulator** | The Sun, eight planets, the Moon and Pluto, moving under gravity. Explore, draw patterns, measure, change things, and send planets at each other. |
 | **Universe** | A map you can fly through, from the planets to the edge of the observable universe: 119,625 real stars, 6,476 planets round other stars, 48,083 galaxies and 3,008 nebulae and star clusters, each in its measured place. Three views: fly through space, look at the sky, or see the whole sky on one flat map. |
-| **Wave map** | Every orbit drawn as a wave around the Sun's path through the Milky Way. You can also listen to the waves. |
+| **Planet waves** | This project's own idea: every orbit drawn as a wave around the Sun's path through the Milky Way, with its frequency, wavelength and sound. |
 | **Sand patterns** | Sand on a vibrating plate (Chladni figures), worked out from the real equations of a vibrating plate, with a playable tone. |
 
 ## What you can do
@@ -45,7 +76,7 @@ No install, no build step, no server. Open one file and it runs.
 | | |
 |---|---|
 | ![Earth–Venus rose](screenshots/patterns-rose.jpg) **Patterns** — Earth and Venus joined every 4 days for 8 years | ![Encounter](screenshots/encounter.jpg) **Encounter** — Jupiter passing Earth, with the live report |
-| ![Milky Way motion](screenshots/milky-way.jpg) **Milky Way view** — the Solar System travelling through the galaxy | ![Wave map](screenshots/wave-map.jpg) **Wave map** — every orbit as a wave around the Sun's curved path |
+| ![Milky Way motion](screenshots/milky-way.jpg) **Milky Way view** — the Solar System travelling through the galaxy | ![Star field](screenshots/universe-star-field.jpg) **Star field** — 110,000 stars with measured distances, in their real colours |
 | ![Sand patterns](screenshots/sand-patterns.jpg) **Sand patterns** — sand collecting on the still lines of a vibrating plate | ![Entry screen](screenshots/entry-screen.jpg) **Entry screen** — shown once, when the owner has switched it on |
 
 ## The Universe map
@@ -121,7 +152,7 @@ node tools/validate_universe.js
 
 1. Press the green **Code** button on GitHub and choose **Download ZIP**.
 2. Unzip it.
-3. Double-click `index.html`. The **Universe** link at the top left opens the map (or double-click `universe.html`).
+3. Double-click `universe.html` for the Universe map, `index.html` for the simulator, or `waves.html` for Planet waves. The menu at the top left of every page switches between them.
 
 It works in any modern browser (Chrome, Edge, Firefox, Safari). `GUIDE.md` explains every screen and gives seven guided tests.
 
@@ -168,7 +199,7 @@ For the Universe map:
 | File | Purpose |
 |---|---|
 | `index.html`, `js/app.js` | the simulator |
-| `waves.html`, `js/waves.js` | the wave map |
+| `waves.html`, `js/waves.js` | Planet waves and frequencies |
 | `sand.html`, `js/sand.js`, `js/plate.js` | the sand pattern lab and its plate engine |
 | `js/physics.js` | the gravity engine |
 | `js/encounter.js`, `js/scenarios.js` | aiming, measuring and reporting fly-bys; ready-made scenarios |

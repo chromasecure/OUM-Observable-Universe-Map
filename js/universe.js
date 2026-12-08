@@ -68,6 +68,42 @@
     }
   }
   function posName(ra, dec) { var h = ra / 15, hh = Math.floor(h), m = (h - hh) * 60, mm = Math.floor(m), ss = Math.floor((m - mm) * 60), a = Math.abs(dec), dd = Math.floor(a), dm = Math.floor((a - dd) * 60); return 'J' + ('0' + hh).slice(-2) + ('0' + mm).slice(-2) + ('0' + ss).slice(-2) + (dec < 0 ? '−' : '+') + ('0' + dd).slice(-2) + ('0' + dm).slice(-2); }
+  /** Star colours as a camera records them: the same hue, but stronger, so blue stars look blue and cool stars orange. */
+  function vivid(rgb) {
+    var m = (rgb[0] + rgb[1] + rgb[2]) / 3, r = m + (rgb[0] - m) * 1.75, g = m + (rgb[1] - m) * 1.75, b = m + (rgb[2] - m) * 1.75, k = 255 / Math.max(r, g, b, 1);
+    return [clamp(Math.round(r * k), 0, 255), clamp(Math.round(g * k), 0, 255), clamp(Math.round(b * k), 0, 255)];
+  }
+  // bright stars get a soft halo, and the brightest also the four thin rays that telescope photographs show
+  var starPics = {}, bright = [];
+  function starPic(bin, rays) {
+    var key = bin + (rays ? 'r' : ''), c = starPics[key]; if (c) return c;
+    var n = 160, h = n / 2, x, g, col = vivid(C.starRGB(-0.4 + bin * 2.4 / 11)).join(','), k, len, a;
+    c = document.createElement('canvas'); c.width = c.height = n; x = c.getContext('2d'); x.globalCompositeOperation = 'lighter';
+    g = x.createRadialGradient(h, h, 0, h, h, h); g.addColorStop(0, 'rgba(' + col + ',.95)'); g.addColorStop(0.06, 'rgba(' + col + ',.55)'); g.addColorStop(0.18, 'rgba(' + col + ',.22)'); g.addColorStop(0.45, 'rgba(' + col + ',.06)'); g.addColorStop(1, 'rgba(' + col + ',0)');
+    x.fillStyle = g; x.fillRect(0, 0, n, n);
+    g = x.createRadialGradient(h, h, 0, h, h, h * 0.2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(' + col + ',0)');
+    x.fillStyle = g; x.fillRect(0, 0, n, n);
+    if (rays) for (k = 0; k < 8; k++) {
+      a = k * Math.PI / 4; len = k % 2 ? h * 0.42 : h * 0.98;
+      g = x.createLinearGradient(h, h, h + Math.cos(a) * len, h + Math.sin(a) * len); g.addColorStop(0, 'rgba(' + col + ',' + (k % 2 ? 0.35 : 0.85) + ')'); g.addColorStop(0.3, 'rgba(' + col + ',' + (k % 2 ? 0.12 : 0.3) + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
+      x.strokeStyle = g; x.lineWidth = k % 2 ? 1 : 1.6; x.beginPath(); x.moveTo(h, h); x.lineTo(h + Math.cos(a) * len, h + Math.sin(a) * len); x.stroke();
+    }
+    return (starPics[key] = c);
+  }
+  function starAt(i, x, y, I, rad) {
+    var c = i * 3; splat(x, y, S.col[c], S.col[c + 1], S.col[c + 2], I, rad);
+    if (rad >= 1.7 * dpr && bright.length < 4000) bright.push(x, y, rad, S.cbin[i], I);
+  }
+  function drawBrightStars() {
+    var k, x, y, rad, R, rays;
+    ctx.globalCompositeOperation = 'lighter';
+    for (k = 0; k < bright.length; k += 5) {
+      x = bright[k]; y = bright[k + 1]; rad = bright[k + 2]; rays = rad >= 2.7 * dpr; R = rad * (rays ? 14 : 8);
+      ctx.globalAlpha = clamp(0.4 + 0.16 * rad / dpr, 0.4, 1) * Math.min(1, bright[k + 4]);
+      ctx.drawImage(starPic(bright[k + 3], rays), x - R, y - R, 2 * R, 2 * R);
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
   function loadStars() {
     var U = UNI_STARS, n = U.n, rec = U.rec, bin = atob(U.b64), bytes = new Uint8Array(bin.length), i, o, dv, ra, dec, d, u, ci, rgb, m;
     for (i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -75,7 +111,7 @@
     S.n = n; S.x = new Float32Array(n); S.y = new Float32Array(n); S.z = new Float32Array(n);
     S.ux = new Float32Array(n); S.uy = new Float32Array(n); S.uz = new Float32Array(n);
     S.mag = new Float32Array(n); S.abs = new Float32Array(n); S.dist = new Float32Array(n); S.ci = new Float32Array(n);
-    S.col = new Uint8Array(n * 3); S.con = new Uint8Array(n); S.hip = new Uint32Array(n); S.hd = new Uint32Array(n);
+    S.col = new Uint8Array(n * 3); S.cbin = new Uint8Array(n); S.con = new Uint8Array(n); S.hip = new Uint32Array(n); S.hd = new Uint32Array(n);
     for (i = 0; i < n; i++) {
       o = i * rec;
       ra = (bytes[o] | bytes[o + 1] << 8 | bytes[o + 2] << 16) / 16777216 * 360;
@@ -84,7 +120,8 @@
       u = C.unit(ra, dec);
       S.ux[i] = u[0]; S.uy[i] = u[1]; S.uz[i] = u[2]; S.x[i] = u[0] * d; S.y[i] = u[1] * d; S.z[i] = u[2] * d;
       S.dist[i] = d; S.mag[i] = m; S.abs[i] = d > 0 ? m - 5 * Math.log10(d / LYPC / 10) : NaN;
-      S.ci[i] = ci === 127 ? NaN : ci / 50; rgb = C.starRGB(S.ci[i]); S.col[i * 3] = rgb[0]; S.col[i * 3 + 1] = rgb[1]; S.col[i * 3 + 2] = rgb[2];
+      S.ci[i] = ci === 127 ? NaN : ci / 50; rgb = vivid(C.starRGB(S.ci[i])); S.col[i * 3] = rgb[0]; S.col[i * 3 + 1] = rgb[1]; S.col[i * 3 + 2] = rgb[2];
+      S.cbin[i] = S.ci[i] === S.ci[i] ? clamp(Math.round((S.ci[i] + 0.4) / 2.4 * 11), 0, 11) : 5;
       S.con[i] = bytes[o + 13]; S.hip[i] = bytes[o + 14] | bytes[o + 15] << 8 | bytes[o + 16] << 16; S.hd[i] = bytes[o + 17] | bytes[o + 18] << 8 | bytes[o + 19] << 16;
     }
     function sparse(a) { var m = {}, k; for (k = 0; k < a.length; k += 2) m[a[k]] = a[k + 1]; return m; }
@@ -157,13 +194,13 @@
     var R = UniShapes.rng(20261208), KPC = 3261.5637769, R0 = 8.178, tp = Math.tan(12.5 * D2R), xs = [], i, k, r, th, s, a, b;
     function gauss() { var u = 1 - R(), v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); }
     var arms = [3.5, 4.96, 7.0, 9.9];                          // each arm's distance from the centre (kpc) where it crosses the Sun's side
-    for (k = 0; k < 4; k++) for (i = 0; i < 4600; i++) {
+    for (k = 0; k < 4; k++) for (i = 0; i < 6400; i++) {
       r = 3.2 * Math.pow(15.5 / 3.2, R()); if (r > 9 && R() > Math.exp(-(r - 9) / 3.4)) continue;
       th = Math.PI + Math.log(r / arms[k]) / tp; s = 0.2 + 0.03 * r;
       xs.push(r * Math.cos(th) + s * gauss(), r * Math.sin(th) + s * gauss(), 0.11 * gauss(), R() < 0.06 ? 1 : 0);
     }
     for (i = 0; i < 500; i++) { th = Math.PI + (R() - 0.5) * 0.9; r = 8.35 * Math.exp((th - Math.PI) * Math.tan(12 * D2R)); xs.push(r * Math.cos(th) + 0.2 * gauss(), r * Math.sin(th) + 0.2 * gauss(), 0.1 * gauss(), 0); }   // the Orion Spur, our own small arm
-    for (i = 0; i < 12000; i++) { r = -2.8 * (Math.log(1 - R()) + Math.log(1 - R())); if (r > 15.5) continue; th = R() * TAU; xs.push(r * Math.cos(th), r * Math.sin(th), 0.3 * gauss(), 2); }
+    for (i = 0; i < 16000; i++) { r = -2.8 * (Math.log(1 - R()) + Math.log(1 - R())); if (r > 15.5) continue; th = R() * TAU; xs.push(r * Math.cos(th), r * Math.sin(th), 0.3 * gauss(), 2); }
     var phi = 153 * D2R;                                       // the bar: its near end points 27° away from the line to the Sun
     for (i = 0; i < 6000; i++) { a = 1.7 * gauss(); b = 0.6 * gauss(); xs.push(a * Math.cos(phi) - b * Math.sin(phi), a * Math.sin(phi) + b * Math.cos(phi), 0.45 * gauss(), 3); }
     var n = xs.length / 4, e;
@@ -377,8 +414,8 @@
         if (S.mag[i] > mlim) break;
         x = cx + (S.hx[i] - mx) * Sc; if (x < -8 || x > W + 8) continue;
         y = cy - (S.hy[i] - my) * Sc; if (y < -8 || y > H + 8) continue;
-        b = mlim - S.mag[i]; I = 0.34 + 0.3 * b; rad = dpr * (0.7 + (b > 2 ? (b - 2) * 0.42 : 0)); if (rad > 7 * dpr) rad = 7 * dpr;
-        ci3 = i * 3; splat(x, y, S.col[ci3], S.col[ci3 + 1], S.col[ci3 + 2], I, rad);
+        b = mlim - S.mag[i]; I = 0.34 + 0.3 * b; rad = dpr * (0.7 + (b > 2 ? (b - 2) * 0.55 : 0)); if (rad > 8 * dpr) rad = 8 * dpr;
+        starAt(i, x, y, I, rad);
         S.px[i] = x; S.py[i] = y; S.vis[nv++] = i;
         if (names && S.mag[i] < lab && S.name[i]) label(x, y, S.name[i], 30 - S.mag[i], '#cfe0ff', 6 + rad / dpr);
         else if (names && S.mag[i] < bay && S.bayer[i]) label(x, y, S.bayer[i], 12 - S.mag[i], '#8fa6c9', 6 + rad / dpr);
@@ -392,8 +429,8 @@
         kk = cam.S * 2 / (1 + zc);
         x = cx + kk * (S.ux[i] * rx + S.uy[i] * ry + S.uz[i] * rz); if (x < -8 || x > W + 8) continue;
         y = cy - kk * (S.ux[i] * ux + S.uy[i] * uy + S.uz[i] * uz); if (y < -8 || y > H + 8) continue;
-        b = mlim - S.mag[i]; I = 0.34 + 0.3 * b; rad = dpr * (0.7 + (b > 2 ? (b - 2) * 0.42 : 0)); if (rad > 7 * dpr) rad = 7 * dpr;
-        ci3 = i * 3; splat(x, y, S.col[ci3], S.col[ci3 + 1], S.col[ci3 + 2], I, rad);
+        b = mlim - S.mag[i]; I = 0.34 + 0.3 * b; rad = dpr * (0.7 + (b > 2 ? (b - 2) * 0.55 : 0)); if (rad > 8 * dpr) rad = 8 * dpr;
+        starAt(i, x, y, I, rad);
         S.px[i] = x; S.py[i] = y; S.vis[nv++] = i;
         if (names && S.mag[i] < labLim && S.name[i]) label(x, y, S.name[i], 30 - S.mag[i], '#cfe0ff', 6 + rad / dpr);
         else if (names && S.mag[i] < bayLim && S.bayer[i]) label(x, y, S.bayer[i], 12 - S.mag[i], '#8fa6c9', 6 + rad / dpr);
@@ -423,7 +460,7 @@
         inVol = false; if (floor > 0) { ex = S.x[i] - fX; ey = S.y[i] - fY; ez = S.z[i] - fZ; inVol = ex * ex + ey * ey + ez * ez < vol2; }
         if (b < 0) { if (!inVol) continue; I = floor; rad = dpr * (0.6 + floor * 0.5); }
         else { I = 0.34 + 0.3 * b; rad = dpr * (0.7 + (b > 2 ? (b - 2) * gro : 0)); if (rad > rmax) rad = rmax; if (inVol) { if (I < floor) I = floor; if (rad < dpr * (0.6 + floor * 0.5)) rad = dpr * (0.6 + floor * 0.5); } }
-        ci3 = i * 3; splat(x, y, S.col[ci3], S.col[ci3 + 1], S.col[ci3 + 2], I * fade, rad);
+        starAt(i, x, y, I * fade, rad);
         S.px[i] = x; S.py[i] = y; S.vis[nv++] = i;
         if (names && fade > 0.5) {
           if (S.name[i] && (b > (inVol ? volB : nameB) || (nameAll && inVol))) label(x, y, S.name[i], (inVol ? 26 : 16) + b, '#cfe0ff', 6 + rad / dpr);
@@ -439,7 +476,7 @@
     var pxMW = cam.sky ? 1e9 : cam.k0 * 2 * RMW / dpr, n = MW.n, i, x, y, w, d2, ix, c, a, vx, vy, vz, zc, kk, d;
     if (!cam.sky && pxMW < 150) return 'sprite';
     var px = cam.p[0], py = cam.p[1], pz = cam.p[2], fx = cam.f[0], fy = cam.f[1], fz = cam.f[2], rx = cam.r[0], ry = cam.r[1], rz = cam.r[2], ux = cam.u[0], uy = cam.u[1], uz = cam.u[2];
-    var pts = !cam.sky && pxMW < 9000 ? clamp(pxMW * pxMW / 790000, 0.05, 0.9) * clamp((9000 - pxMW) / 6500, 0, 1) : 0, dmin2 = Math.max(3.6e7, cam.sky ? 0 : V.R * V.R * 4e-4), gx, gy, tx, ty, wr, wg, wb, gmax = (gw - 1), hmax = (gh - 1);
+    var pts = !cam.sky && pxMW < 9000 ? clamp(pxMW * pxMW / 1100000, 0.05, 0.9) * clamp((9000 - pxMW) / 6500, 0, 1) : 0, dmin2 = Math.max(3.6e7, cam.sky ? 0 : V.R * V.R * 4e-4), gx, gy, tx, ty, wr, wg, wb, gmax = (gw - 1), hmax = (gh - 1);
     var COL = [[185, 203, 255], [255, 110, 150], [255, 238, 214], [255, 232, 180]], WGT = [1, 1.6, 0.8, 1.5];
     gAcc.fill(0);
     for (i = 0; i < n; i++) {
@@ -477,7 +514,7 @@
     var dg = Math.sqrt(Math.pow(cam.p[0] - GC[0], 2) + Math.pow(cam.p[1] - GC[1], 2) + Math.pow(cam.p[2] - GC[2], 2)), t = clamp((dg - 30000) / 70000, 0, 1);
     var E = Math.exp(Math.log(40) + (Math.log(690) - Math.log(40)) * t) * (kpx / GCELL) * (kpx / GCELL), top = 255 * (0.42 + 0.48 * t);
     if (!tmp || tmp.length !== n * 3) tmp = paintGlow.tmp = new Float32Array(n * 3);
-    soften(gAcc, tmp); if (t < 0.5) { soften(tmp, gAcc); soften(gAcc, tmp); }
+    soften(gAcc, tmp); if (t < 0.5) for (i = 0; i < 4; i++) { soften(tmp, gAcc); soften(gAcc, tmp); }     // inside the galaxy the glow is a wide soft band: smooth it well
     for (i = 0; i < n; i++) {
       j = i * 3; k = i * 4; v = tmp[j + 1];
       if (v <= 0) { d[k] = d[k + 1] = d[k + 2] = 0; d[k + 3] = 255; continue; }
@@ -503,11 +540,17 @@
     ctx.globalCompositeOperation = dark ? 'source-over' : 'lighter'; ctx.globalAlpha = alpha; ctx.drawImage(c, 0, 0);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
-  var tmpP = [0, 0, 0];
+  var tmpP = [0, 0, 0], smudges = 0;
+  /** A small galaxy: a soft oval with its own flattening and angle. */
+  function smudge(x, y, rp, q, pa, col, alpha) {
+    var sp = Math.sin(pa), cp = Math.cos(pa), R = rp * 1.9, s = R / 16, qq = q < 0.3 ? 0.3 : q;
+    ctx.setTransform(-sp * s, -cp * s, -cp * s * qq, sp * s * qq, x + (sp + cp * qq) * R, y + (cp - sp * qq) * R);
+    ctx.globalAlpha = alpha; ctx.drawImage(softDot(col), 0, 0); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
   function drawDeep() {
     var i, d, x, y, k, rp, rad, dist, p, earth = fromEarth(), sky = cam.sky, show, deepLim, pxMW = cam.k0 * 2 * RMW / dpr, col, ux, uy, vx, vy, len, a, cur = '', lim = 2.4 * dpr;
     if (sky) deepLim = 9.2 + opt.boost + 4.2 * Math.log10(60 / cam.fov);
-    spritesThisFrame = 0;
+    spritesThisFrame = 0; smudges = 0;
     for (i = 0; i < D.length; i++) {
       d = D[i]; if (!opt[d.g]) continue;
       if (d.p) { p = d.p; dist = d.dist; }
@@ -526,7 +569,8 @@
         if (cur !== col) { cur = col; ctx.fillStyle = 'rgba(' + col + ',' + (d.g === 'gal' ? 0.8 : 0.9) + ')'; }
         a = d.g === 'gal' ? clamp(1.5 - (d.vm - 9) * 0.09, 0.9, 1.8) * dpr : 1.7 * dpr;
         if (d.t === 'DN') continue;
-        ctx.fillRect(x - a / 2, y - a / 2, a, a);
+        if (d.g === 'gal' && rp > 0.7 * dpr && smudges < 3000) { smudges++; ctx.globalCompositeOperation = 'lighter'; smudge(x, y, Math.max(rp, 1.25 * dpr), d.q, d.pa * D2R, col, 0.95); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+        else ctx.fillRect(x - a / 2, y - a / 2, a, a);
       } else if (rp < 5.5 * dpr || spritesThisFrame > 500) {
         if (d.t !== 'DN') { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.85; ctx.drawImage(softDot(col), x - rp * 1.6, y - rp * 1.6, rp * 3.2, rp * 3.2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
       } else {
@@ -545,10 +589,10 @@
   }
 
   // ---- the 2MASS survey galaxies: one dot each (drawn straight into the pixels, like the stars); the few that look large get a picture
-  var farSprites = [];
+  var farSprites = [], farSmudges = [];
   function drawFarGalaxies() {
     var n = G2.n, i, nv = 0, x, y, rp, earth = fromEarth(), map = cam.map, a, c, ix, lim, Sc = cam.S, big = 5.5 * dpr;
-    G2.nvis = 0; farSprites.length = 0; if (!opt.gal || !n) return;
+    G2.nvis = 0; farSprites.length = 0; farSmudges.length = 0; if (!opt.gal || !n) return;
     lim = cam.sky ? 9.2 + opt.boost + 4.2 * Math.log10(60 / cam.fov) : 0;
     for (i = 0; i < n; i++) {
       if (map) { x = cx + (G2.hx[i] - V.mx) * Sc; if (x < 1 || x >= W - 1) continue; y = cy - (G2.hy[i] - V.my) * Sc; if (y < 1 || y >= H - 1) continue; rp = G2.maj[i] / 120 * D2R * Sc; }
@@ -561,6 +605,7 @@
         x = o.x; y = o.y; if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) continue; rp = G2.dist[i] * G2.maj[i] / 120 * D2R * o.k;
       }
       if (rp >= big && farSprites.length < 1200) farSprites.push(i, x, y, rp);
+      else if (rp >= 1.3 * dpr && farSmudges.length < 9000) farSmudges.push(i, x, y, rp);
       else {
         c = map ? RAMP_RGB[G2.bin[i]] : RAMP_RGB[0]; a = map ? 0.9 : clamp(1.3 - (G2.k[i] - 8) * 0.13, 0.5, 1); ix = (y | 0) * W + (x | 0);
         addPix(ix, c[0], c[1], c[2], a); if (dpr > 1 || (map && V.mz > 1.6) || rp > 1.2 * dpr) { addPix(ix + 1, c[0], c[1], c[2], a * 0.5); addPix(ix + W, c[0], c[1], c[2], a * 0.5); addPix(ix + W + 1, c[0], c[1], c[2], a * 0.25); }
@@ -571,6 +616,9 @@
   }
   function drawFarSprites() {
     var k, i, x, y, rp, pa, q, sh;
+    ctx.globalCompositeOperation = 'lighter';
+    for (k = 0; k < farSmudges.length; k += 4) { i = farSmudges[k]; smudge(farSmudges[k + 1], farSmudges[k + 2], farSmudges[k + 3], G2.q[i], (i * 2654435761 % 628) / 100, cam.map ? RAMP[G2.bin[i]] : RAMP[0], 0.95); }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     for (k = 0; k < farSprites.length; k += 4) {
       i = farSprites[k]; x = farSprites[k + 1]; y = farSprites[k + 2]; rp = farSprites[k + 3]; pa = (i * 2654435761 % 628) / 100; q = G2.q[i];
       if (k / 4 > 260) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(softDot(RAMP[0]), x - rp * 1.5, y - rp * 1.5, rp * 3, rp * 3); ctx.globalCompositeOperation = 'source-over'; continue; }
@@ -784,12 +832,13 @@
   // ------------------------------------------------------------------ one frame
   function render() {
     dirty = false; setupCam();
-    buf.fill(BG); labels.length = 0; picks.length = 0;
+    buf.fill(BG); labels.length = 0; picks.length = 0; bright.length = 0;
     var mw = opt.mw ? drawMilkyWay() : (cam.sky || cam.k0 * 2 * RMW / dpr >= 150 ? '' : 'sprite');
     if (opt.stars) drawStars(); else S.nvis = 0;
     drawFarGalaxies();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.putImageData(img, 0, 0);
     if (mw === 'glow') paintGlow();
+    drawBrightStars();
     if (cam.map) drawMapFrame(); else if (cam.sky && opt.grid) drawGrid();
     if (mw === 'sprite') drawMWSprite();
     drawDeep(); drawFarSprites();
@@ -1105,7 +1154,7 @@
       if (d.z > 0.1) h += '<p class="hint">Space has stretched while the light was on its way. That is why the distance now is larger than the time the light travelled.</p>';
     } else if (ref.k === 'sun') {
       h = head('Sun', 'Our star · a yellow dwarf of type G2V') + buttons(ref) + kv([['Distance from Earth', '1 AU = 149.6 million km'], ['Light takes', '8 minutes 19 seconds'], ['Size', '1.39 million km across = 109 Earths'], ['Temperature', '5,772 K at the surface'], ['Age', '4.6 billion years'], ['Place in the galaxy', fmtDist(26700) + ' from the centre, in the Orion Spur'], ['One trip round the galaxy', 'about 230 million years']]) + speedRow(true) +
-        '<h3 class="sub">Planets — click one</h3><table class="ptab"><tr><th>Planet</th><th>From Sun (AU)</th><th>Year</th></tr>' + C.PLANETS.map(function (p, j) { return '<tr data-pl="' + j + '"><td><span class="dot" style="color:' + p.col + ';background:' + p.col + '"></span>' + p.name + '</td><td>' + nice(p.el[0]) + '</td><td>' + fmtTime(p.days / 365.25) + '</td></tr>'; }).join('') + '</table><p class="hint">For exact planet motion and experiments, open the <a href="index.html">Simulator</a>.</p>';
+        '<h3 class="sub">Planets — click one</h3><table class="ptab"><tr><th>Planet</th><th>From Sun (AU)</th><th>Year</th></tr>' + C.PLANETS.map(function (p, j) { return '<tr data-pl="' + j + '"><td><span class="dot" style="color:' + p.col + ';background:' + p.col + '"></span>' + p.name + '</td><td>' + nice(p.el[0]) + '</td><td>' + fmtTime(p.days / 365.25) + '</td></tr>'; }).join('') + '</table><p class="hint">For exact planet motion and experiments, open the <a href="index.html">Simulator</a>. To see these orbits as waves and hear the frequency of each planet, open <a href="waves.html">Planet waves</a>.</p>';
     } else if (ref.k === 'planet') {
       p = C.PLANETS[i]; var e = planetLy(2); dl = pos ? Math.sqrt(Math.pow(pos[0] - e[0], 2) + Math.pow(pos[1] - e[1], 2) + Math.pow(pos[2] - e[2], 2)) : 0;
       h = head(p.name, 'Planet of the Sun') + buttons(ref) + kv([['Distance from the Sun', nice(Math.sqrt(pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]) * C.AU_PER_LY) + ' AU today'], i !== 2 ? ['Distance from Earth today', nice(dl * C.AU_PER_LY) + ' AU<br><i>light takes ' + fmtTime(dl) + '</i>'] : null, ['Its year', fmtTime(p.days / 365.25)], ['Size', Math.round(p.rKm * 2).toLocaleString('en-US') + ' km across']]) + speedRow(true) +
