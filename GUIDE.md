@@ -48,7 +48,7 @@ You can repeat this check yourself — see Test 1.
 
 | Where | What it is for |
 |---|---|
-| Top left | switch between the **Simulator**, the **Wave map** and **Sand patterns**; **Guide** opens the help; **Tools** shows or hides the panel |
+| Top left | switch between the **Simulator**, the **Universe** map, the **Wave map** and **Sand patterns**; **Guide** opens the help; **Tools** shows or hides the panel |
 | Bottom bar | the date, **Play / Pause**, **Reverse**, single steps, and **Speed**. Click the date to jump to another date |
 | Right panel | six tabs, one open at a time: **Explore**, **Patterns**, **Measure**, **Change**, **Encounter**, **Accuracy** |
 
@@ -331,6 +331,102 @@ These numbers belong to that plate only. Change the plate and the frequencies ch
 - The plate is ideal: perfectly even, flat, and free at the edges. A real plate held by a screw or a speaker rod rings a few percent off.
 - The sand is a simple bounce model. It shows where the sand ends up, not the true path of each grain.
 
+## Universe map (separate page)
+
+Open it with the **Universe** link at the top left, or double-click `universe.html`. It is a map of real objects, each in its measured place: 119,625 stars, 6,476 planets round other stars, 48,083 galaxies, 3,008 nebulae and star clusters, and 44 landmarks.
+
+### Moving around
+
+| Do this | To |
+|---|---|
+| Drag | turn the view (on the flat Map: slide it) |
+| Scroll, or **+** and **−** | zoom in and out (on the flat Map: towards the mouse) |
+| Click an object | it moves to the middle of the screen and its facts open in the **Object** tab. The zoom stays as it is. |
+| Double-click an object | fly in close to it |
+| The scale buttons in the bottom bar | jump to **Solar System**, **Near stars**, **Star field**, **Milky Way**, **Local Group**, **Clusters**, **Cosmic web** or **Universe** |
+| **Space**, **Sky** and **Map** in the bottom bar | change how you look (see below) |
+
+The line above the bottom bar says how wide the screen is, for example "Screen is about 175,100 light-years wide".
+
+### Three ways to look
+
+- **Space** — you fly outside and see where things really are, in three dimensions. Far things behind the scene are kept quiet so each scale stays readable.
+- **Sky** — you stand in one place and look around. It starts on Earth and shows tonight's sky: stars, the Milky Way band, and the Sun and planets where they are today. Objects with no measured distance appear here and on the Map only.
+- **Map** — the whole sky laid flat on one oval, like a flat map of the whole Earth. The Milky Way runs along the middle and its centre is in the middle of the map. Every galaxy is a dot coloured by its distance: pale yellow is near, red is far (the key is in the **Explore** tab). **Show the whole map** zooms back out.
+
+### The four tabs
+
+| Tab | What it does |
+|---|---|
+| **Explore** | **Find** anything by name (Sirius, M 31, NGC 253, HIP 70890, Kepler-452 b, alpha cen). **Famous places** are one-click trips. **Show** switches each kind of object on or off; the slider shows fewer or more faint stars. |
+| **Object** | Facts about what you clicked: distance, real size, brightness, colour and temperature, when the light you see left it, and how the distance is known. |
+| **Measure** | The real distance between two things. |
+| **Accuracy** | What is on the map, how far each part can be trusted, what is missing, and the sources. |
+
+### Buttons on an object
+
+| Button | What it does |
+|---|---|
+| **Fly there** | moves the view to the object at a fitting zoom |
+| **See it from Earth** | switches to the Sky view and points at it |
+| **Stand here** | puts you at that star or galaxy and shows the sky from there. The constellations change shape, and the Sun becomes one faint star. **Back to Earth** in the bottom bar returns. |
+| **Measure from here** | makes it point A; the next thing you click is point B |
+| **Real photo ↗** | opens a real sky photograph of that spot in a new tab (needs internet) |
+
+### Test A — How far is Sirius from Procyon?
+
+1. **Explore** tab, type `sirius`, press Enter. The view flies to Sirius.
+2. Press **Measure from here**.
+3. Type `procyon` in **Find** and press Enter (or click Procyon on the map).
+4. Read the result: about **5.26 light-years** apart in space, and **25.7°** apart in Earth's sky. Light needs 5.26 years; Voyager 1 would need about 93,000 years.
+5. **Keep this line** leaves it drawn on the map.
+
+### Test B — Visit another planet system
+
+1. Click **TRAPPIST-1** under **Famous places**.
+2. The view flies in until you see seven orbits. The green ring is the zone where water could be liquid; planets e and f sit inside it.
+3. Click a planet, on the map or in the table, for its size, year, temperature and whether water could be liquid.
+4. **Planets move** sets how fast they go round.
+
+Orbit sizes and year lengths are measured. Where each planet is on its orbit today, and how the orbits are tilted in space, are not known and are drawn as a guess.
+
+### Test D — The whole universe on one map
+
+1. Bottom bar: **Map**. You see the whole sky at once.
+2. The grey band along the middle is the Milky Way. The strip with no galaxies along it is not empty space: our own galaxy's dust hides what lies behind.
+3. The dots are 48,000 galaxies. They are not spread evenly. They bunch into clusters and long chains with empty gaps between them. This is the "cosmic web".
+4. Scroll over the top of the map to zoom in on the **Virgo Cluster** and the **Coma Cluster**. Pale dots are near (Virgo, 54 million light-years), orange ones farther (Coma, about 310 million).
+5. Click any dot. It moves to the middle and the **Object** tab gives its distance, size and position.
+6. Bottom bar: **Space**, then **Cosmic web**. Now you see the same galaxies from outside, in three dimensions, with us in the middle.
+
+### Test C — From Earth to the edge
+
+1. Bottom bar: **Solar System**. Zoom in to see the inner planets, at today's real positions. The Sun's card has **Planets move** to set them going and **Back to today**.
+2. **Near stars**: the catalogued stars within about 30 light-years, with names.
+3. **Milky Way**: our galaxy from outside, with the Sun marked. Star clusters and nebulae are in their real places. The arms are the standard four-arm model, because nobody has seen our galaxy from outside.
+4. **Local Group**: the Milky Way, Andromeda (M 31), Triangulum (M 33) and their dwarf galaxies.
+5. **Clusters**: the nearest galaxy clusters. Galaxies gather in them and leave empty voids.
+6. **Cosmic web**: 34,000 galaxies out to 2 billion light-years. The pattern points at us only because this survey thins out with distance: far away it sees just the brightest galaxies.
+7. **Universe**: the orange circle is the edge of the observable universe, 46 billion light-years away. Click a far galaxy such as **JADES-GS-z14-0**: its light travelled for 13.5 billion years.
+
+### The pictures
+
+Galaxies, nebulae and clusters are drawn by the program, not photographed. The drawing follows the catalogue: a galaxy's class decides how tightly its arms are wound and whether it has a bar; its measured size, flattening and angle set how it sits in the sky. About 35 famous objects have their known features drawn by hand in code (the Sombrero's dust lane, the Ring Nebula's ring, the three dark lanes of the Trifid, the Crab's threads). Use **Real photo** to compare.
+
+### How accurate it is
+
+Run `node tools/validate_universe.js`. It makes 70 checks against published values and prints each one:
+
+- Star positions within 0.002°, near-star distances within 0.6%.
+- Nearby galaxies and well known clusters and nebulae within 1–2% of published distances.
+- Far galaxy distances come from redshift. Tested on 154 galaxies whose distance was measured directly, the typical error is 23%. The Object tab says "worked out from its redshift" for these. This covers the 36,632 galaxies added from the 2MASS Redshift Survey (the survey has 44,599; the other 7,967 were already on the map from OpenNGC).
+- The flat Map uses the Hammer projection, which keeps areas true. Like any flat map of a globe it stretches shapes near the edges.
+- Galaxies in the Virgo and Fornax clusters are all put at their cluster's distance, because their own motion inside the cluster spoils the redshift method. The Object tab says so.
+- The Sun's planets agree with NASA JPL Horizons within 0.15° between 2000 and 2050.
+- The universe's age (13.79 billion years) and edge (46.1 billion light-years) follow from the Planck 2018 measurements.
+
+What is missing: stars fainter than the catalogues (the Gaia satellite lists 1.8 billion; this map has the 119,625 brightest and best measured), most of the universe's estimated 2 trillion galaxies (the map has the 48,083 brightest catalogued ones, reaching about 2 billion light-years), and distances for about 900 nebulae and clusters, which therefore appear in the Sky view only.
+
 ## Entry screen (name and location)
 
 When the owner has switched it on, the lab asks once per browser for your name, your city and country, and your location. Location must be switched on; if it is refused, the lab does not open.
@@ -350,7 +446,13 @@ When the owner has switched it on, the lab asks once per browser for your name, 
 | File | Purpose |
 |---|---|
 | `index.html` | the simulator |
-| `css/theme.css` | the shared look of all three pages |
+| `css/theme.css` | the shared look of all four pages |
+| `universe.html`, `js/universe.js` | the Universe map page |
+| `js/uni-shapes.js` | draws galaxies, nebulae and clusters from their catalogue class |
+| `js/uni-landmarks.js` | hand-entered landmarks: galaxy clusters, quasars, far galaxies, the Voyagers |
+| `js/cosmo.js` | sky directions, the Milky Way frame, universe distances, the Sun's planets |
+| `js/uni-stars.js`, `js/uni-deep.js`, `js/uni-galaxies.js`, `js/uni-planets.js` | the catalogues, built by `node tools/build_universe.js <folder>` |
+| `tools/validate_universe.js` | accuracy check for the Universe map: `node tools/validate_universe.js` |
 | `waves.html`, `js/waves.js` | the wave map page |
 | `sand.html`, `js/sand.js` | the sand pattern lab |
 | `js/plate.js` | plate vibration engine |

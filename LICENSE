@@ -36,8 +36,20 @@ a general right to reuse it.
 4. Third-party data
 
    The file js/data.js contains position, velocity and mass data from NASA JPL
-   (Horizons, DE441 / DE440). That data belongs to its source and is not claimed
-   by the copyright holder. Sections 1 to 3 apply to everything else.
+   (Horizons, DE441 / DE440). The file js/uni-planets.js contains data from the
+   NASA Exoplanet Archive. The file js/uni-galaxies.js contains data from the
+   2MASS Redshift Survey (Huchra et al. 2012), which uses data products of the
+   Two Micron All Sky Survey. That data belongs to its sources and is not claimed
+   by the copyright holder.
+
+   The files js/uni-stars.js and js/uni-deep.js are built from the HYG database
+   (David Nash) and OpenNGC (Mattia Verga), with distances from Karachentsev et
+   al. 2013, Harris 1996 (2010 edition) and Cantat-Gaudin et al. 2020. Those two
+   files are licensed under the Creative Commons Attribution-ShareAlike 4.0
+   International licence (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/
+   as their sources require. That licence applies to those two data files only.
+
+   Sections 1 to 3 apply to everything else, including all program code.
 
 5. No warranty
 

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Universe map — Solar System Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/theme.css">
+<style>
+  html,body { height:100%; font-size:13px; line-height:1.5; overflow:hidden; }
+  canvas#view { position:fixed; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
+  canvas#view.drag { cursor:grabbing; }
+  .glass { background:var(--glass); border:1px solid var(--line); border-radius:var(--r); -webkit-backdrop-filter:blur(18px) saturate(140%); backdrop-filter:blur(18px) saturate(140%); box-shadow:0 10px 40px rgba(0,0,0,.45); }
+  label { white-space:nowrap; color:var(--text2); }
+
+  #brand { position:fixed; left:12px; top:12px; z-index:6; display:flex; align-items:center; gap:10px; padding:7px 10px 7px 14px; border-radius:999px; }
+  #brand button { border-radius:999px; padding:4px 13px; }
+
+  /* bottom: how you look and how far out you are */
+  #dock { position:fixed; left:12px; right:396px; bottom:12px; z-index:6; display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:9px 14px; }
+  body.nopanel #dock { right:12px; }
+  .seg { display:inline-flex; border:1px solid var(--line2); border-radius:var(--r2); overflow:hidden; }
+  .seg button { border:0; border-radius:0; background:none; border-right:1px solid var(--line); padding:6px 11px; white-space:nowrap; } .seg button:last-child { border-right:0; }
+  .seg button:hover { background:rgba(108,182,255,.14); } .seg button.on { background:rgba(108,182,255,.22); color:#fff; box-shadow:0 0 16px rgba(108,182,255,.25) inset; }
+  #ladder button { color:var(--text2); } #ladder button.on { color:#fff; }
+  #zooms button { font:600 16px/1 var(--mono); padding:5px 13px; }
+  #readout { position:fixed; left:18px; bottom:72px; z-index:4; color:var(--text2); font:12px var(--mono); white-space:nowrap; pointer-events:none; text-shadow:0 0 5px #000, 0 0 5px #000; }
+  #skyBox { display:flex; align-items:center; gap:10px; color:var(--text2); }
+  .grow { flex:1 1 0; }
+
+  /* right: tools panel */
+  #side { position:fixed; right:12px; top:12px; bottom:12px; width:372px; z-index:5; display:flex; flex-direction:column; overflow:hidden; }
+  #side.hidden { display:none; }
+  #tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:2px; padding:6px; border-bottom:1px solid var(--line); flex:none; }
+  #tabs button { display:flex; flex-direction:column; align-items:center; gap:3px; padding:7px 0 5px; border:1px solid transparent; background:none; border-radius:10px; color:var(--dim); font-size:10.5px; letter-spacing:.02em; }
+  #tabs button svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  #tabs button:hover { color:var(--text); background:rgba(255,255,255,.04); }
+  #tabs button.on { color:#fff; background:rgba(108,182,255,.14); border-color:rgba(108,182,255,.5); box-shadow:0 0 18px rgba(108,182,255,.16) inset; }
+  #tabs button.on svg { stroke:var(--acc); }
+  #sideBody { flex:1; overflow-y:auto; overflow-x:hidden; padding:14px 14px 18px; }
+  .tab { display:none; flex-direction:column; gap:12px; } .tab.show { display:flex; }
+  .tab > h2, .ihead h2 { margin:0; font-size:18px; font-weight:650; color:#fff; letter-spacing:.01em; }
+  .lead { margin:-8px 0 2px; color:var(--text2); }
+  .card { background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:12px; padding:11px 12px 12px; display:flex; flex-direction:column; gap:8px; }
+  .card > h3 { margin:0; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); font-weight:600; }
+  .row { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; }
+  .hint { color:var(--dim); font-size:12px; margin:0; }
+  .kv { display:grid; grid-template-columns:minmax(96px,auto) 1fr; gap:6px 12px; } .kv span:nth-child(odd) { color:var(--dim); } .kv span:nth-child(even) { text-align:right; color:#fff; }
+  .kv i { color:var(--dim); font-style:normal; font-size:12px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { border:1px solid var(--line2); border-radius:999px; padding:2px 11px; cursor:pointer; user-select:none; color:var(--text2); transition:all .15s; }
+  .chip:hover { border-color:var(--acc); color:#fff; } .chip.on { background:rgba(108,182,255,.18); border-color:var(--acc); color:#fff; }
+  .item { border:1px solid var(--line); border-radius:10px; padding:8px 10px; display:flex; flex-direction:column; gap:5px; background:rgba(255,255,255,.02); }
+  #q { width:100%; padding:9px 12px; font-size:14px; border-radius:11px; }
+  #results { display:flex; flex-direction:column; gap:2px; }
+  .res { display:flex; justify-content:space-between; gap:10px; padding:6px 9px; border-radius:8px; cursor:pointer; } .res:hover { background:rgba(108,182,255,.14); }
+  .res b { font-weight:500; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .res span { color:var(--dim); font-size:12px; white-space:nowrap; }
+  #info { display:flex; flex-direction:column; gap:12px; }
+  .isub { color:var(--text2); margin-top:2px; }
+  .acts button, a.btn { border-radius:999px; padding:5px 13px; } a.btn { border:1px solid var(--line2); color:var(--text); text-decoration:none; background:rgba(255,255,255,.05); } a.btn:hover { border-color:var(--acc); }
+  h3.sub { margin:4px 0 -4px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); font-weight:600; }
+  table.ptab { border-collapse:collapse; width:100%; } .ptab td,.ptab th { padding:4px 5px; text-align:right; white-space:nowrap; } .ptab td:first-child,.ptab th:first-child { text-align:left; }
+  .ptab th { color:var(--dim); font-weight:500; font-size:11.5px; border-bottom:1px solid var(--line); } .ptab tr[data-xp], .ptab tr[data-pl] { cursor:pointer; } .ptab tr[data-xp]:hover td, .ptab tr[data-pl]:hover td { background:rgba(108,182,255,.14); }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; box-shadow:0 0 8px currentColor; }
+  #measureList { display:flex; flex-direction:column; gap:6px; } #measureList:empty::before { content:"No lines kept yet."; color:var(--dim); font-size:12px; }
+  .pickrow { display:grid; grid-template-columns:auto 1fr; gap:8px; align-items:center; } .pickrow span { color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .steps { margin:0; padding-left:18px; color:var(--text2); } .steps li { margin:3px 0; }
+  .key { display:grid; grid-template-columns:auto 1fr; gap:5px 10px; align-items:center; color:var(--text2); } .key i { width:12px; height:12px; border-radius:50%; display:inline-block; }
+
+  #tip { position:fixed; z-index:9; display:none; pointer-events:none; background:rgba(10,14,23,.94); border:1px solid var(--line2); border-radius:8px; padding:3px 9px; color:#fff; white-space:nowrap; }
+  #toast { position:fixed; left:calc((100vw - 384px) / 2); top:70px; transform:translateX(-50%); background:rgba(20,38,62,.94); border:1px solid var(--acc); border-radius:16px; padding:8px 18px; z-index:30; display:none; max-width:min(560px,60vw); text-align:center; box-shadow:0 0 30px rgba(108,182,255,.25); }
+  @media (max-width:900px) { #side { width:min(372px,94vw); } #dock { right:12px; } #brand .brandname { display:none; } #toast { left:50%; } }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<header id="brand" class="glass">
+  <span class="logo"></span><span class="brandname">Solar System Lab</span>
+  <nav class="pages"><a href="index.html">Simulator</a><a class="here" href="universe.html">Universe</a><a href="waves.html">Wave map</a><a href="sand.html">Sand patterns</a></nav>
+  <button id="btnPanel" title="Show or hide the tools panel">Tools</button>
+</header>
+
+<aside id="side" class="glass">
+  <nav id="tabs">
+    <button data-tab="explore" class="on" title="Find things and choose what is shown"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Explore</button>
+    <button data-tab="object" title="Facts about the thing you clicked"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.2"/></svg>Object</button>
+    <button data-tab="measure" title="Distance between two things"><svg viewBox="0 0 24 24"><path d="M4 17L17 4l3 3L7 20z"/><path d="M8.5 12.5l1.5 1.5M11 10l1.5 1.5M13.5 7.5L15 9"/></svg>Measure</button>
+    <button data-tab="about" title="Where the data comes from and how exact it is"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.3"/></svg>Accuracy</button>
+  </nav>
+  <div id="sideBody">
+
+    <section class="tab show" data-tab="explore">
+      <h2>Universe map</h2>
+      <p class="lead">Real stars, planets, nebulae and galaxies in their measured places. Use it like a map: drag to move, scroll to zoom, click anything to centre it and read its facts, double-click to fly in close.</p>
+      <div class="card">
+        <h3>Find</h3>
+        <input id="q" type="search" placeholder="Sirius, M 31, Orion Nebula, TRAPPIST-1 …" autocomplete="off" spellcheck="false">
+        <div id="results"></div>
+      </div>
+      <div class="card">
+        <h3>Famous places</h3>
+        <div class="chips" id="places"></div>
+      </div>
+      <div class="card">
+        <h3>Show</h3>
+        <div class="chips" id="layers"></div>
+        <div class="row"><label>Faint stars: fewer <input id="boost" type="range" min="-3" max="3" step="0.5" value="0" style="width:130px;vertical-align:middle"> more</label></div>
+      </div>
+      <div class="card" id="mapLegend" style="display:none">
+        <h3>Galaxy colours on the map</h3>
+        <p class="hint">Each dot is one galaxy. The colour is its distance from us.</p>
+        <div class="key">
+          <i style="background:rgb(255,243,196)"></i><span>nearer than 100 million light-years</span>
+          <i style="background:rgb(255,216,102)"></i><span>100 – 200 million</span>
+          <i style="background:rgb(255,179,71)"></i><span>200 – 300 million</span>
+          <i style="background:rgb(255,138,60)"></i><span>300 – 450 million</span>
+          <i style="background:rgb(240,96,58)"></i><span>450 – 650 million</span>
+          <i style="background:rgb(200,55,90)"></i><span>farther than 650 million</span>
+          <i style="background:rgb(150,160,180)"></i><span>distance not measured</span>
+        </div>
+        <p class="hint">The band with no galaxies along the middle is not real emptiness. The dust of our own Milky Way hides the galaxies behind it.</p>
+      </div>
+      <div class="card">
+        <h3>What the marks mean</h3>
+        <div class="key">
+          <i style="background:#fff3d6"></i><span>Star — its colour is its real colour (blue = hot, red = cool)</span>
+          <i style="background:none;border:1.5px solid #7ee2c8"></i><span>Star with known planets</span>
+          <i style="background:#ffecce"></i><span>Galaxy</span>
+          <i style="background:#ff5a78"></i><span>Glowing gas cloud (nebula)</span>
+          <i style="background:#5adcc8"></i><span>Shell of a dying star</span>
+          <i style="background:#bed2ff"></i><span>Star cluster</span>
+          <i style="background:none;border:1.5px solid #b9a8ff;border-radius:0;transform:rotate(45deg);width:9px;height:9px"></i><span>Landmark (galaxy cluster, quasar, black hole …)</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab" data-tab="object">
+      <div id="info"></div>
+      <div id="infoNone">
+        <h2 style="margin:0 0 10px;font-size:18px;font-weight:650;color:#fff">Nothing selected</h2>
+        <div class="card"><ol class="steps">
+          <li>Click a star, galaxy, nebula or planet on the map. It moves to the middle of the screen.</li>
+          <li>Its facts appear here: distance, size, brightness, and how the distance is known.</li>
+          <li>Use the buttons to fly to it, see it from Earth, stand on it and look at the sky, or measure from it.</li>
+        </ol></div>
+      </div>
+    </section>
+
+    <section class="tab" data-tab="measure">
+      <h2>Measure</h2>
+      <p class="lead">Choose two things. You get the real distance between them, how long light needs, and how far apart they look in Earth's sky.</p>
+      <div class="card">
+        <h3>From and to</h3>
+        <div class="pickrow"><button id="mA">Pick A</button><span id="mAname">not chosen</span></div>
+        <div class="pickrow"><button id="mB">Pick B</button><span id="mBname">not chosen</span></div>
+        <p class="hint">Press a Pick button, then click an object on the map or find it by name in Explore.</p>
+        <div id="mResult"></div>
+        <div class="row"><button id="mKeep" class="primary">Keep this line</button><button id="mSwap">Swap A and B</button></div>
+      </div>
+      <div class="card">
+        <h3>Kept lines</h3>
+        <div id="measureList"></div>
+        <div class="row"><button id="mClear" class="danger">Remove all</button></div>
+      </div>
+    </section>
+
+    <section class="tab" data-tab="about">
+      <h2>Accuracy</h2>
+      <p class="lead">Everything on the map comes from published catalogues. This is what is in it and how far each part can be trusted.</p>
+      <div class="card"><h3>What is on the map</h3><div id="counts"></div></div>
+      <div class="card">
+        <h3>How exact it is</h3>
+        <ul class="steps">
+          <li><b>Stars:</b> positions and distances from the Hipparcos satellite. Near stars are exact to about 1%; beyond 500 light-years the error grows to tens of percent.</li>
+          <li><b>Star clusters and near nebulae:</b> distances from the Gaia satellite and the Harris catalogue, usually good to 5–10%.</li>
+          <li><b>Near galaxies (to 35 million light-years):</b> measured directly, good to about 10%.</li>
+          <li><b>Far galaxies:</b> worked out from how fast they move away (redshift). Checked against 154 measured galaxies: typical error 23%. This includes the 36,632 galaxies from the 2MASS Redshift Survey.</li>
+          <li><b>The flat Map:</b> an equal-area map of the whole sky (Hammer projection) with the Milky Way along the middle. Like a flat map of the Earth, shapes near the edges are stretched.</li>
+          <li><b>Planets round other stars:</b> orbit sizes and year lengths are measured. Where a planet is on its orbit today is not known and is drawn as a guess.</li>
+          <li><b>Pictures:</b> galaxies, nebulae and clusters are drawn by the program from their real kind, size, tilt and angle. They are not photographs.</li>
+          <li><b>The Milky Way:</b> we are inside it, so its exact shape is not known. The standard four-arm model with a central bar is drawn.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>What is missing</h3>
+        <p class="hint">Nobody can show every star: the Gaia satellite alone lists 1.8 billion, and the Milky Way holds over 100 billion. This map has every star you can see without a telescope and all those with a well measured distance. The universe holds an estimated 2 trillion galaxies; the map has the 48,083 brightest catalogued ones, which reach out to about 2 billion light-years. Behind the Milky Way's dust almost no galaxies can be seen, so that strip of the map is empty. About 900 nebulae and clusters have no measured distance and appear in the sky view only.</p>
+      </div>
+      <div class="card">
+        <h3>Sources</h3>
+        <p class="hint">Stars: HYG database v4.1 (Hipparcos, Yale Bright Star, Gliese). Planets: NASA Exoplanet Archive. Galaxies, nebulae, clusters: OpenNGC. More galaxies: 2MASS Redshift Survey (Huchra 2012). Distances: Karachentsev 2013, Harris 1996 (2010 edition), Cantat-Gaudin 2020, Gaia. Cosmology: Planck 2018. Sun's planets: NASA JPL orbit elements. Run <span class="mono">node tools/validate_universe.js</span> to check the numbers.</p>
+      </div>
+      <div class="card">
+        <h3>Keys</h3>
+        <p class="hint"><span class="mono">+</span> <span class="mono">−</span> zoom · arrow keys turn · <span class="mono">/</span> find · <span class="mono">Esc</span> clear the selection</p>
+      </div>
+    </section>
+  </div>
+</aside>
+
+<footer id="dock" class="glass">
+  <span class="seg" title="Space: fly outside and see where things really are. Sky: stand in one place and look around. Map: the whole sky laid flat, like a map of the Earth."><button id="mSpace" class="on">Space</button><button id="mSky">Sky</button><button id="mMap">Map</button></span>
+  <span class="seg" id="ladder" title="Jump to a scale"></span>
+  <span id="skyBox" style="display:none"><span id="skyFrom">Sky seen from Earth</span><button id="btnHome" style="display:none">Back to Earth</button><button id="btnWhole" style="display:none">Show the whole map</button></span>
+  <span class="grow"></span>
+  <span class="seg" id="zooms"><button id="zOut" title="Zoom out">−</button><button id="zIn" title="Zoom in">+</button></span>
+</footer>
+
+<div id="readout"></div>
+<div id="tip"></div>
+<div id="toast"></div>
+
+<script src="js/access-config.js"></script>
+<script src="js/access.js"></script>
+<script src="js/cosmo.js"></script>
+<script src="js/uni-stars.js"></script>
+<script src="js/uni-deep.js"></script>
+<script src="js/uni-galaxies.js"></script>
+<script src="js/uni-planets.js"></script>
+<script src="js/uni-landmarks.js"></script>
+<script src="js/uni-shapes.js"></script>
+<script src="js/universe.js"></script>
+</body>
+</html>
